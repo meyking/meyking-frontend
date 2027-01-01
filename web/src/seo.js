@@ -24,6 +24,44 @@ function normalize(pathname) {
     return path === "/" || path === "/home" ? "/" : path + "/";
 }
 
+// The catalogue stores the item code before the name. Keep the code
+// searchable while leading with the words a buyer would recognise.
+function productParts(value) {
+    const name = (value || "").trim().replace(/\s+/g, " ");
+    const match = name.match(/^([A-Z]+-?\d+[A-Z]?) (.+)$/);
+    return match ? { code: match[1], label: match[2] } : { code: "", label: name };
+}
+
+function productSummary(blocks, label, code) {
+    const subject = label + (code ? " (" + code + ")" : "");
+    const fallback = "View " + subject + " and request a quote from Meyking. Include your quantity, dimensions and delivery location.";
+    let result = "";
+    for (const block of blocks || []) {
+        const raw = (block.children || []).map(span => span.text || "").join("");
+        for (const line of raw.split(/\r?\n/)) {
+            const text = line.replace(/\s+/g, " ").trim();
+            if (/^(disclaimer|the products with customer|customization tips|please contact us)/i.test(text)) return result || fallback;
+            // Keep specifications, legal claims and list fragments on the detail page.
+            if (/^\s*[-•]|(?:\d\s*(?:mm\b|oz\b|ml\b|["']))|\b(?:largest|FDA|eco-friendly|environmentally friendly|100% recyclable)\b/i.test(text)) continue;
+            if (!text || /^(overview|features?|available sizes|sizes?)[:.]?$/i.test(text)
+                || text.endsWith(":") || text.toLowerCase() === label.toLowerCase()) continue;
+            if (/^(?:size|dimensions|sizes)[: ]|^\d|^(?:available in|available with|includes|fits|with)\b/i.test(text) && !result) {
+                result = subject + ".";
+            }
+            const sentence = text.replace(/[,;]+$/, "").replace(/^./, c => c.toUpperCase());
+            const next = (result + " " + sentence + (/[.!?]$/.test(sentence) ? "" : ".")).trim();
+            if (next.length > 155) {
+                if (result.length >= 50) return result;
+                const end = next.slice(0, 155).search(/[.!?](?=\s|$)/);
+                return end >= 45 ? next.slice(0, end + 1) : fallback;
+            }
+            result = next;
+            if (result.length >= 90) return result;
+        }
+    }
+    return result.length >= 35 ? result : fallback;
+}
+
 function metadata(pathname, context = {}) {
     const path = normalize(pathname);
     const group = /^\/(category|industry)\//.test(path);
@@ -31,19 +69,17 @@ function metadata(pathname, context = {}) {
     let copy = pages[path];
     if (!copy && group && context.name) {
         const label = context.name.trim();
-        const subject = path.startsWith("/industry/") ? label + " Packaging" : label;
-        const examples = (context.products || []).slice(0, 3).map(p => p.product).join(", ");
-        copy = [subject + " | Meyking", examples
-            ? "Explore " + subject + " options including " + examples + ". Request a quote from Meyking."
-            : "Contact Meyking about " + subject + "."];
+        const subject = path.startsWith("/industry/") && !/packaging$/i.test(label) ? label + " Packaging" : label;
+        const examples = [...new Set((context.products || []).map(p => productParts(p.product).label)
+            .filter(name => name && name.toLowerCase() !== label.toLowerCase()))].slice(0, 3);
+        const description = "Browse " + subject + " options from Meyking. Request a quote with your quantities and dimensions.";
+        const list = "Explore " + subject + " options including " + examples.join(", ") + ". Request a quote from Meyking.";
+        copy = [subject + " | Meyking", examples.length && list.length <= 155 ? list : description];
     }
     if (!copy && path.startsWith("/products/") && context.product) {
-        const name = context.product.trim();
-        const details = (context._rawDescription || [])
-            .map(block => (block.children || []).map(span => span.text || "").join(""))
-            .join(" ").replace(/\s+/g, " ").trim();
-        const summary = details.length > 155 ? details.slice(0, 152).replace(/\s+\S*$/, "") + "…" : details;
-        copy = [name + " | Meyking", summary || "View " + name + " and request a custom packaging quote from Meyking."];
+        const { label, code } = productParts(context.product);
+        copy = [[label, code, "Meyking"].filter(Boolean).join(" | "),
+            productSummary(context._rawDescription, label, code)];
     }
     if (!copy) return null;
     const override = context.pageSeo || {};
