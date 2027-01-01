@@ -59,6 +59,8 @@ graphqlQuery = `
 `;
 
 const path = require("path");
+const { normalize, origin } = require("./src/seo");
+const emptyGroups = new Set();
 // A product with no thumbnail in Sanity uses its first gallery image instead.
 // A product with no images at all is treated as unpublished: it gets no
 // product page and is left off the category and industry pages.
@@ -127,6 +129,7 @@ const createTagPages = (tagNodes, productNodes, name, tagKey, createPage) => {
         console.log(node);
         const slug = node.slug.current;
         const { title } = node;
+        if (!tagMap[title]?.length) emptyGroups.add(normalize("/" + name + "/" + slug));
         console.log(`creating slug for ${name}/${slug}`);
         createPage({
             path: `/${name}/${slug}`,
@@ -161,7 +164,75 @@ async function createAllTagsPages({ data, actions, reporter }) {
 }
 // You can delete this file if you're not using it
 exports.createPages = async ({ graphql, actions, reporter }) => {
+    const overrides = await getPageSeo(reporter);
+    const createPage = page => {
+        const pageSeo = overrides.get(normalize(page.path));
+        actions.createPage(pageSeo ? { ...page, context: { ...page.context, pageSeo } } : page);
+    };
     const data = await graphql(graphqlQuery);
-    await createProductsPage({ data, actions, reporter });
-    await createAllTagsPages({ data, actions, reporter });
+    await createProductsPage({ data, actions: { createPage }, reporter });
+    await createAllTagsPages({ data, actions: { createPage }, reporter });
+};
+
+exports.onPostBuild = async ({ graphql }) => {
+    const result = await graphql("{ allSitePage { nodes { path } } }");
+    if (result.errors) throw new Error(JSON.stringify(result.errors));
+    const paths = new Set(result.data.allSitePage.nodes.map(page => normalize(page.path)));
+    const urls = [...paths].sort()
+        .filter(route => ["/", "/about-us/", "/contact-us/", "/products/"].includes(route)
+            || /^\/(products|category|industry)\/[^/]+\/$/.test(route))
+        .filter(route => !emptyGroups.has(route))
+        .map(route => "  <url><loc>" + origin + encodeURI(decodeURI(route)).replace(/&/g, "&amp;") + "</loc></url>");
+    const xml = ['<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...urls, "</urlset>", ""].join("\n");
+    require("fs").writeFileSync(path.resolve("public", "sitemap.xml"), xml);
+};
+
+// Read one published list per build. Studio v2 and the Gatsby GraphQL schema
+// are deployed independently, so new fields need no GraphQL schema migration.
+let seoByPath;
+function readPageSeo() {
+    const https = require("https");
+    const query = '*[_type == "pageSeo" && defined(pagePath.current)] | order(_updatedAt asc){"path":pagePath.current,seoTitle,seoDescription}';
+    const url = new URL("https://qa4hnhox.api.sanity.io/v2025-02-19/data/query/production");
+    url.searchParams.set("perspective", "published");
+    url.searchParams.set("query", query);
+    return new Promise((resolve, reject) => {
+        const req = https.get(url, res => {
+            let body = "";
+            res.setEncoding("utf8");
+            res.on("data", chunk => { body += chunk; });
+            res.on("error", reject);
+            res.on("end", () => {
+                try {
+                    if (res.statusCode !== 200) throw new Error("Sanity HTTP " + res.statusCode);
+                    const entries = JSON.parse(body).result;
+                    resolve(new Map(entries.map(entry => [normalize(entry.path), entry])));
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        });
+        req.setTimeout(10000, () => req.destroy(new Error("Sanity SEO request timed out")));
+        req.on("error", reject);
+    });
+}
+
+function getPageSeo(reporter) {
+    if (!seoByPath) {
+        seoByPath = readPageSeo().catch(error => {
+            reporter.warn("Using automatic metadata. Could not load Page SEO: " + error.message);
+            return new Map();
+        });
+    }
+    return seoByPath;
+}
+
+exports.onCreatePage = async ({ page, actions, reporter }) => {
+    if (page.context?.pageSeo) return;
+    const pageSeo = (await getPageSeo(reporter)).get(normalize(page.path));
+    if (!pageSeo) return;
+    actions.deletePage(page);
+    actions.createPage({ ...page, context: { ...page.context, pageSeo } });
 };
