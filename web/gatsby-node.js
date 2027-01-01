@@ -59,6 +59,8 @@ graphqlQuery = `
 `;
 
 const path = require("path");
+const { normalize, origin } = require("./src/seo");
+const emptyGroups = new Set();
 // A product with no thumbnail in Sanity uses its first gallery image instead.
 // A product with no images at all is treated as unpublished: it gets no
 // product page and is left off the category and industry pages.
@@ -127,6 +129,7 @@ const createTagPages = (tagNodes, productNodes, name, tagKey, createPage) => {
         console.log(node);
         const slug = node.slug.current;
         const { title } = node;
+        if (!tagMap[title]?.length) emptyGroups.add(normalize("/" + name + "/" + slug));
         console.log(`creating slug for ${name}/${slug}`);
         createPage({
             path: `/${name}/${slug}`,
@@ -164,4 +167,19 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
     const data = await graphql(graphqlQuery);
     await createProductsPage({ data, actions, reporter });
     await createAllTagsPages({ data, actions, reporter });
+};
+
+exports.onPostBuild = async ({ graphql }) => {
+    const result = await graphql("{ allSitePage { nodes { path } } }");
+    if (result.errors) throw new Error(JSON.stringify(result.errors));
+    const paths = new Set(result.data.allSitePage.nodes.map(page => normalize(page.path)));
+    const urls = [...paths].sort()
+        .filter(route => ["/", "/about-us/", "/contact-us/", "/products/"].includes(route)
+            || /^\/(products|category|industry)\/[^/]+\/$/.test(route))
+        .filter(route => !emptyGroups.has(route))
+        .map(route => "  <url><loc>" + origin + encodeURI(decodeURI(route)).replace(/&/g, "&amp;") + "</loc></url>");
+    const xml = ['<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+        ...urls, "</urlset>", ""].join("\n");
+    require("fs").writeFileSync(path.resolve("public", "sitemap.xml"), xml);
 };
