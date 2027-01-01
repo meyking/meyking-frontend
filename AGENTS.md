@@ -134,6 +134,10 @@ Look of the site:
 - One way of showing a thing. Reuse the existing card, section, and button
   components so pages match.
 
+## Meyking design quality workflow
+
+Before proposing or implementing a user-interface change, read `.agents/skills/meyking-web-design/SKILL.md`. Follow its art-direction, browser review and acceptance gates. This supplements the rules above and does not authorize production changes.
+
 ## Current state (25 November 2026)
 
 Check each of these still holds before relying on it.
