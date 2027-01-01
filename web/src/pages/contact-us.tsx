@@ -66,35 +66,49 @@ function getSubjectValue(location) {
 }
 const ContactUs = ({location}) => {
     const classes = useStyles();
-    const [status, setStatus] = useState(0);
-    const [invalid,setInvalid] = useState(false)
-    const handleSubmit = async (e) => {
-        e.preventDefault()
-        setInvalid(!e.currentTarget.checkValidity())
-        setTimeout(() => {
-            setInvalid(false)
-        },3000)
-        if (!e.currentTarget.checkValidity()){
-            return
+    const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+    const [invalid, setInvalid] = useState(false);
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (status === "sending") return;
+        const form = e.currentTarget;
+        if (!form.checkValidity()) {
+            setInvalid(true);
+            setStatus("idle");
+            form.reportValidity();
+            return;
         }
-        const data = new FormData(e.currentTarget);
-        const jsonObject = Object.fromEntries(data.entries());
-        const resp = await fetch("/.netlify/functions/send-mail", {
-            method: "POST",
-            body: JSON.stringify(jsonObject),
-            headers: {
-                "Content-Type": "application/json",
-            },
+        setInvalid(false);
+        setStatus("sending");
+        const body = new URLSearchParams();
+        new FormData(form).forEach((value, key) => {
+            if (typeof value === "string") body.append(key, value);
         });
-        setStatus(resp.ok ? 1 : -1);
-        setTimeout(() => {
-            setStatus(0)
-        },4000)
+        try {
+            const resp = await fetch("/__forms.html", {
+                method: "POST",
+                body: body.toString(),
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                },
+            });
+            if (!resp.ok) throw new Error("Submission failed");
+            setStatus("success");
+            form.reset();
+        } catch {
+            // Preserve the inquiry so the visitor can retry or send it by email.
+            setStatus("error");
+        }
     };
     return (
         <div className={classes.container}>
             <div className={classes.header}> Contact Us </div>
-            <form className={classes.form} onSubmit={handleSubmit} noValidate>
+            <form name="contact-inquiry" method="POST" action="/__forms.html" className={classes.form} onSubmit={handleSubmit} noValidate>
+                <input type="hidden" name="form-name" value="contact-inquiry" />
+                <input type="hidden" name="subject" value="Meyking website inquiry" />
+                <p hidden>
+                    <label>Leave this field empty <input name="bot-field" type="text" tabIndex={-1} autoComplete="off" /></label>
+                </p>
                 <div className={classes.rowForm}>
                     <TextField
                         name="firstName"
@@ -144,7 +158,7 @@ const ContactUs = ({location}) => {
                 <div className={classes.rowForm}>
                     <TextField
                         required
-                        name="subject"
+                        name="inquirySubject"
                         label="Subject"
                         variant="outlined"
                         className={classes.padded}
@@ -162,8 +176,8 @@ const ContactUs = ({location}) => {
                     maxRows={15}
                     multiline={true}
                 />
-                <button className={classes.bannerShopNow} type="submit">
-                    SUBMIT
+                <button className={classes.bannerShopNow} type="submit" disabled={status === "sending"}>
+                    {status === "sending" ? "SENDING..." : "SUBMIT"}
                 </button>
             </form>
             <br/>
@@ -172,17 +186,15 @@ const ContactUs = ({location}) => {
                     Please make sure to fill out all required fields. Make sure to provide a valid email as well.
                 </Alert>
             )}
-            {status == 1 && (
+            {status === "success" && (
                 <Alert severity="success">
-                    Your response has been submitted. We will be in contact
-                    shortly.
+                    Thank you. Your inquiry has been submitted.
                 </Alert>
             )}
-            {status == -1 && (
+            {status === "error" && (
                 <Alert severity="error">
-                    We were unable to deliver your message, try sending a direct
-                    mail to{" "}
-                    <a href="mailto:michael@meyking.com">info@meyking.com</a>
+                    We could not confirm submission. Please try again or email{" "}
+                    <a href="mailto:info@meyking.com">info@meyking.com</a>. Your entered details have been retained.
                 </Alert>
             )}
         </div>
