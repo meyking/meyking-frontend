@@ -17,22 +17,6 @@ const pages = {
         "Request a Custom Packaging Quote | Meyking",
         "Contact our Montreal team for a packaging quote. Tell us what you need, the size, order quantity and where you want it delivered.",
     ],
-    "/category/paper-bag/": [
-        "Custom Printed Paper Bags for Retail and Gifts | Meyking",
-        "Explore paper bags for shops and gift packaging, including laminated bags with cord handles. Request a quote for bags printed with your logo.",
-    ],
-    "/category/take-out-packaging/": [
-        "Custom Takeout Packaging for Restaurants | Meyking",
-        "Compare paper bowls, cups, sandwich boxes and sushi trays. Find packaging for your menu and request a quote from Meyking.",
-    ],
-    "/products/pb-02-paper-bag/": [
-        "Printed Paper Bags with Cord Handles | PB-02 | Meyking",
-        "PB-02 pairs a laminated finish with cord handles. Ask for a quote on custom printed paper bags for your shop or gift collection.",
-    ],
-    "/products/paper-ice-cream-cup/": [
-        "Paper Ice Cream Cups with Flat or Dome Lids | Meyking",
-        "Compare paper ice cream cups from 6.5 to 32 oz with paper or PET lid options. Ask Meyking for pricing on the sizes you need.",
-    ],
 };
 
 function normalize(pathname) {
@@ -62,7 +46,13 @@ function metadata(pathname, context = {}) {
         copy = [name + " | Meyking", summary || "View " + name + " and request a custom packaging quote from Meyking."];
     }
     if (!copy) return null;
-    return { title: copy[0], description: copy[1], canonical: origin + path, empty };
+    const override = context.pageSeo || {};
+    return {
+        title: override.seoTitle?.trim() || copy[0],
+        description: override.seoDescription?.trim() || copy[1],
+        canonical: origin + path,
+        empty,
+    };
 }
 
 module.exports = { metadata, normalize, origin };
