@@ -1,141 +1,58 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link } from "gatsby";
-import { makeStyles, useTheme } from "@material-ui/core/styles";
+import { makeStyles } from "@material-ui/styles";
 import logo from "../images/logo.png";
-import MenuIcon from "@material-ui/icons/Menu";
-import UnderlinableLink from "./UnderlinableLink";
-import {
-    Button,
-    Divider,
-    List,
-    ListItem,
-    ListItemText,
-    useMediaQuery,
-} from "@material-ui/core";
 
 const useStyles = makeStyles({
-    root: {},
-    navContainer: {
-        padding: "1.2em",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
+    bar: {
+        position: "relative", display: "flex", alignItems: "center",
+        justifyContent: "space-between", height: 82, zIndex: 5,
     },
-    linkContainer: {
-        display: "flex",
-        alignItems: "center",
-        textTransform: "uppercase",
-        "& > * ": {
-            marginLeft: "3rem",
-            color: "black",
-            textDecoration: "none",
-        },
+    brand: {
+        display: "flex", gap: 10, alignItems: "center", fontSize: 26,
+        letterSpacing: "-.025em",
+        "& img": { width: 47 },
     },
-    logo: {
-        height: "4em",
-        width: "4em",
-        display: "block",
-        flexBasis: 1,
-    },
-    logoText: {
-        fontSize: "1em",
-        fontFamily: "Montserrat",
-        fontWeight: 600,
-    },
-    logoContainer: {
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    drawer: {
-        maxHeight: "0vh",
-        overflow: "hidden",
-        transition: "max-height 0.2s ease-out",
-        "&.slide": {
-            maxHeight: "100vh",
-            transition: "max-height 0.5s ease-in",
-        },
-    },
-    link: {
-        padding: "0em 0.5em",
-        color: "black",
-        textDecoration: "none",
-        fontFamily: "Montserrat",
-        "&:hover": {
-            textDecoration: "underline",
+    menu: { display: "none" },
+    links: { display: "flex", alignItems: "center", gap: "clamp(22px, 3vw, 54px)" },
+    "@media (max-width:780px)": {
+        bar: { height: 67 },
+        brand: { fontSize: 22, "& img": { width: 38 } },
+        menu: { display: "block" },
+        links: {
+            display: "none", background: "white", position: "absolute",
+            top: "100%", left: 0, right: 0, paddingBottom: 16,
+            "&[data-open=true]": { display: "block" },
+            "& a": { display: "block", padding: "12px 0" },
         },
     },
 });
 
-const LinksList = ({ links, linksHref, opened }) => {
-    const theme = useTheme();
-    const classes = useStyles(theme);
-    return (
-        <div
-            className={
-                opened ? [classes.drawer, "slide"].join(" ") : classes.drawer
-            }
-        >
-            <Divider />
-            <List>
-                {links.map((link: string, i: number) => (
-                    <div style={{ width: "95%", margin: "auto" }}>
-                        <ListItem key={link}>
-                            <ListItemText>
-                                <Link
-                                    className={classes.link}
-                                    href={linksHref[i]}
-                                    style={{ textAlign: "center" }}
-                                >
-                                    {link}
-                                </Link>
-                            </ListItemText>
-                        </ListItem>
-                    </div>
-                ))}
-            </List>
-            <Divider />
-        </div>
-    );
-};
-export default () => {
+export default function Navbar({ industry }) {
     const classes = useStyles();
-    const theme = useTheme();
-    const [opened, setOpened] = useState(false);
-    const links = ["Home", "Our Products", "About Us", "Contact Us"];
-    const linksHref = ["/", "/products", "/about-us", "/contact-us"];
-    const DesktopLink = (
-        <div className={classes.linkContainer}>
-            {links.map((link, index) => (
-                <UnderlinableLink to={linksHref[index]}>
-                    {link}
-                </UnderlinableLink>
-            ))}
-        </div>
-    );
-    const toggleDrawer = () => {
-        setOpened((op) => !op);
-    };
-    const matches = useMediaQuery(theme.breakpoints.down("sm"));
+    const [open, setOpen] = useState(false);
+    const button = useRef<HTMLButtonElement>(null);
+    const close = () => setOpen(false);
     return (
-        <nav className={classes.root}>
-            <div className={classes.navContainer}>
-                <div className={classes.logoContainer}>
-                    <img src={logo} className={classes.logo} />
-                    <span className={classes.logoText}>MEYKING</span>
-                </div>
-                {matches ? (
-                    <Button onClick={toggleDrawer}>
-                        <MenuIcon
-                            style={{ height: "1.5em", width: "1.5em" }}
-                        ></MenuIcon>
-                    </Button>
-                ) : (
-                    DesktopLink
-                )}
-            </div>
-            {matches && <LinksList {...{ links, linksHref, opened }} />}
-        </nav>
+        <header className={classes.bar} onKeyDown={event => {
+            if (event.key === "Escape" && open) {
+                close();
+                button.current?.focus();
+            }
+        }}>
+            <Link to="/" className={classes.brand} onClick={close}>
+                <img src={logo} alt="" />Meyking
+            </Link>
+            <button type="button" className={classes.menu} ref={button}
+                aria-expanded={open} aria-controls="navigation" onClick={() => setOpen(!open)}>
+                {open ? "Close" : "Menu"}
+            </button>
+            <nav className={classes.links} id="navigation" data-open={String(open)} onClick={close}>
+                <Link getProps={({ isCurrent }) => ({ "aria-current": isCurrent && !industry ? "page" : undefined })} to="/products/">Products</Link>
+                <Link getProps={() => ({ "aria-current": industry ? "page" : undefined })} to="/products/?group=industry">Industries</Link>
+                <Link to="/about-us/">About us</Link>
+                <Link className="quote" to="/contact-us/">Request a quote ↗</Link>
+            </nav>
+        </header>
     );
-};
+}

@@ -1,57 +1,29 @@
 import React, { useState } from "react";
-import Grid from "@material-ui/core/Grid";
-import Alert from "@material-ui/lab/Alert"
+import { StaticImage } from "gatsby-plugin-image";
+import Alert from "@material-ui/lab/Alert";
 import { Layout } from "../layout";
-import SimpleSlider from "../components/Slideshow";
 import { makeStyles } from "@material-ui/styles";
-import { TextField, Typography } from "@material-ui/core";
-const useStyles = makeStyles({
-    container: {
-        width: "95%",
-        margin: "auto",
-        marginBottom: "3rem",
-    },
+import { TextField } from "@material-ui/core";
 
+const useStyles = makeStyles({
+    container: { minWidth: 0 },
+    supporting: { marginTop: 28, "@media (max-width:780px)": { display: "none" } },
     bannerShopNow: {
-        "&:hover": {
-            background: "#4a5863",
-            transitionDuration: "200ms",
-        },
-        background: "#4D5E6B",
-        color: "white",
-        fontFamily: "Poppins",
-        fontSize: "1.2rem",
-        border: "none",
-        padding: "0.5em 3em",
-        marginTop: "1.5rem",
-        "& > a": {
-            color: "white",
-            textDecoration: "none",
-        },
+        "&&": { color: "white", padding: "12px 26px", marginTop: 18 },
+        "&:disabled": { opacity: 0.6 },
     },
-    header: {
-        fontSize: "2rem",
-        marginBottom: "1rem",
-    },
-    padded: {
-        marginBottom: "1.5rem",
-    },
+    padded: { "&&": { marginBottom: 22 } },
     form: {
-        // width: "60vw",
-        minWidth: "300px",
+        marginTop: 26,
+        "& fieldset": { borderRadius: 0 },
     },
     rowForm: {
-        display: "flex",
-        justifyContent: "space-between",
-        "& > * ": {
-            flexGrow: 1,
-            marginRight: "2rem",
-        },
-        "& > *:last-child": {
-            marginRight: "0rem",
-        },
+        display: "flex", gap: 20,
+        "& > *": { flex: 1, minWidth: 0 },
+        "@media (max-width:560px)": { display: "grid", gap: 0 },
     },
 });
+
 function getSubjectValue(location) {
     try {
         const prodName = location.state.product;
@@ -67,18 +39,40 @@ function getSubjectValue(location) {
 const ContactUs = ({location}) => {
     const classes = useStyles();
     const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
-    const [invalid, setInvalid] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const validate = (field: HTMLInputElement | HTMLTextAreaElement) => {
+        if (!field.value.trim()) return "This field is required.";
+        if (field.type === "email" && !field.validity.valid) return "Enter a valid email address.";
+        if (field.name === "phone") {
+            const number = field.value.trim().replace(/\s*(?:ext\.?|x|#)\s*\d+$/i, "");
+            if (!/^\+?[\d\s().-]+$/.test(number) || number.replace(/\D/g, "").length < 7)
+                return "Enter a phone number with at least 7 digits.";
+        }
+        return "";
+    };
+    const fieldProps = (name: string) => {
+        const check = ({ target }: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            const message = validate(target);
+            setErrors(previous => ({ ...previous, [name]: message }));
+        };
+        return {
+            id: "quote-" + name, name, error: !!errors[name], helperText: errors[name],
+            onBlur: check, onChange: errors[name] ? check : undefined,
+        };
+    };
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (status === "sending") return;
         const form = e.currentTarget;
-        if (!form.checkValidity()) {
-            setInvalid(true);
+        const fields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[required], textarea[required]"));
+        const messages = Object.fromEntries(fields.map(field => [field.name, validate(field)]));
+        setErrors(messages);
+        const firstError = fields.find(field => messages[field.name]);
+        if (firstError) {
             setStatus("idle");
-            form.reportValidity();
+            firstError.focus();
             return;
         }
-        setInvalid(false);
         setStatus("sending");
         const body = new URLSearchParams();
         new FormData(form).forEach((value, key) => {
@@ -102,7 +96,8 @@ const ContactUs = ({location}) => {
     };
     return (
         <div className={classes.container}>
-            <div className={classes.header}> Contact Us </div>
+            <h1>Request a quote</h1>
+            <p>Include the size, order quantity, printing needs and delivery city if available.</p>
             <form name="contact-inquiry" method="POST" action="/__forms.html" className={classes.form} onSubmit={handleSubmit} noValidate>
                 <input type="hidden" name="form-name" value="contact-inquiry" />
                 <input type="hidden" name="subject" value="Meyking website inquiry" />
@@ -111,16 +106,16 @@ const ContactUs = ({location}) => {
                 </p>
                 <div className={classes.rowForm}>
                     <TextField
-                        name="firstName"
-                        label="First Name"
+                        {...fieldProps("firstName")}
+                        label="First name"
                         variant="outlined"
                         className={classes.padded}
                         fullWidth
                         required
                     />
                     <TextField
-                        name="lastName"
-                        label="Last Name"
+                        {...fieldProps("lastName")}
+                        label="Last name"
                         required
                         variant="outlined"
                         className={classes.padded}
@@ -130,8 +125,8 @@ const ContactUs = ({location}) => {
                 <div className={classes.rowForm}>
                     <TextField
                         required
-                        name="email"
-                        label="Email Address"
+                        {...fieldProps("email")}
+                        label="Email address"
                         type="email"
                         variant="outlined"
                         className={classes.padded}
@@ -140,14 +135,16 @@ const ContactUs = ({location}) => {
                 </div>
                 <div className={classes.rowForm}>
                     <TextField
-                        name="company"
+                        {...fieldProps("company")}
                         required
                         label="Company"
                         variant="outlined"
                         className={classes.padded}
                     />
                     <TextField
-                        name="phone"
+                        {...fieldProps("phone")}
+                        type="tel"
+                        autoComplete="tel"
                         required
                         label="Phone"
                         variant="outlined"
@@ -158,7 +155,7 @@ const ContactUs = ({location}) => {
                 <div className={classes.rowForm}>
                     <TextField
                         required
-                        name="inquirySubject"
+                        {...fieldProps("inquirySubject")}
                         label="Subject"
                         variant="outlined"
                         className={classes.padded}
@@ -167,8 +164,8 @@ const ContactUs = ({location}) => {
                     />
                 </div>
                 <TextField
-                    name="message"
-                    label="Your Message"
+                    {...fieldProps("message")}
+                    label="Your message"
                     variant="outlined"
                     required
                     rows={6}
@@ -176,16 +173,11 @@ const ContactUs = ({location}) => {
                     maxRows={15}
                     multiline={true}
                 />
-                <button className={classes.bannerShopNow} type="submit" disabled={status === "sending"}>
-                    {status === "sending" ? "SENDING..." : "SUBMIT"}
+                <button className={classes.bannerShopNow + " quote"} type="submit" disabled={status === "sending"}>
+                    {status === "sending" ? "Sending..." : "Send inquiry"}
                 </button>
             </form>
             <br/>
-            {invalid && (
-                <Alert severity="warning">
-                    Please make sure to fill out all required fields. Make sure to provide a valid email as well.
-                </Alert>
-            )}
             {status === "success" && (
                 <Alert severity="success">
                     Thank you. Your inquiry has been submitted.
@@ -201,69 +193,28 @@ const ContactUs = ({location}) => {
     );
 };
 
-const useCustomerServiceStyles = makeStyles({
-    header: {
-        fontSize: "2em",
-    },
-    subHeader: {
-        fontSize: "1.5em",
-    },
-    text: {
-        fontSize: "1.2em",
-    },
-});
-const CustomerServiceInfo = () => {
-    const classes = useCustomerServiceStyles();
-    return (
-        <div
-            style={{
-                width: "95%",
-                margin: "auto",
-                lineHeight: "1.5",
-                fontSize: "0.9rem",
-            }}
-        >
-            <div className={classes.header}> Customer Service </div>
-            <p className={classes.text}>
-                Phone:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (514) 731-8868 <br />
-                Fax:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(514)
-                731-8838 <br />
-                Email: info@meyking.com
-            </p>
-            <div className={classes.subHeader}>Head Office</div>
-            <p className={classes.text}>
-                5475, rue Paré, suite 228
-                <br /> Mont-Royal, Québec, H4P 1P7, Canada
-            </p>
-            <p className={classes.text}>
-                Click <a href="https://goo.gl/maps/BFiMvii8yGjmeE5n7">here</a>{" "}
-                to find us on Google Maps
-            </p>
-        </div>
-    );
-};
 
-const ContactUsPage = ({location}) => {
-    //name
-    //phone number
-    //email <address>
-    // company name (optional)
-    // message
+export default function ContactUsPage({ location }) {
     const classes = useStyles();
     return (
         <Layout>
-            <SimpleSlider hideAboutUs={true} />
-            <br />
-            <br />
-            <Grid container style={{ maxWidth: "1600px", margin: "auto" }}>
-                <Grid item sm={12} md={4}>
-                    <CustomerServiceInfo />
-                </Grid>
-                <Grid item sm={12} md={8}>
-                    <ContactUs location={location}/>
-                </Grid>
-            </Grid>
+            <div className="split">
+                <ContactUs location={location} />
+                <section>
+                    <h2>Customer service</h2>
+                    <p>
+                        Phone <a href="tel:+15147318868">514 731-8868</a><br />
+                        Fax 514 731-8838<br />
+                        <a className="action" href="mailto:info@meyking.com">info@meyking.com</a>
+                    </p>
+                    <h2>Head office</h2>
+                    <p>5475, rue Paré, suite 228<br />Mont-Royal, Québec H4P 1P7, Canada</p>
+                    <a className="action" href="https://goo.gl/maps/BFiMvii8yGjmeE5n7">Google Maps ↗</a>
+                    <div className={classes.supporting}>
+                        <StaticImage src="../images/hero-image.png" alt="Gift boxes with ribbon closures" />
+                    </div>
+                </section>
+            </div>
         </Layout>
     );
-};
-export default ContactUsPage;
+}

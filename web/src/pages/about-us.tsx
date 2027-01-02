@@ -1,29 +1,20 @@
-import {Layout} from "../layout"
 import React from "react";
-import SimpleSlider from "../components/Slideshow"
-import {makeStyles} from "@material-ui/styles";
-const useStyles = makeStyles({
-    container : {
-        width : "80%",
-        margin : "auto",
-        marginTop : "2rem"
-    }, 
-    header : {
-        fontSize : "2rem"
-    }
-})
-const About = () => {
-    const classes = useStyles()
+import { Link } from "gatsby";
+import { StaticImage } from "gatsby-plugin-image";
+import { Layout } from "../layout";
+
+export default function About() {
     return (
         <Layout>
-            <SimpleSlider hideAboutUs={true}/>
-            <div className={classes.container}>
-                <div className={classes.header}>About Meyking</div>
-                <p>
-                    At Meyking Enterprise, we are dedicated to provide you with the number one solution to custom packaging. We have an ample supply of bags, boxes, and have worked for many companies such as Sephora, Pandora, and Michael Kors.
-                </p>
+            <div className="split">
+                <section>
+                    <h1>About Meyking</h1>
+                    <p>For more than 25 years, Meyking Enterprise has supplied custom packaging to businesses across Canada and the United States.</p>
+                    <p>Our Montréal team works with retailers, bakeries and restaurants on paper bags, gift boxes and food packaging. Our clients have included Sephora, Pandora and Michael Kors.</p>
+                    <Link className="action" to="/contact-us/">Contact us ↗</Link>
+                </section>
+                <StaticImage src="../images/hero-image.png" alt="Gift boxes with ribbon closures" />
             </div>
         </Layout>
     );
-};
-export default About;
+}
