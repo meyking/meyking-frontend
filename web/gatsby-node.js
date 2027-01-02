@@ -48,17 +48,14 @@ const graphqlQuery = `
             }
         }
         allSanityIndustry(sort : {order : ASC, fields : title}) {
-                    edges {
-                        node {
-                            id
-                            title
-                            slug {
-                                current
-                            }
+            edges {
+                node {
+                    title
+                    slug { current }
                     thumbnail { asset { url gatsbyImageData(aspectRatio: 1, fit: CROP) } }
-                        }
-                    }
                 }
+            }
+        }
     }
 `;
 
@@ -134,6 +131,7 @@ exports.onPostBuild = async ({ graphql }) => {
     fs.copyFileSync(path.resolve("src/images/hero-image.png"), path.resolve("public/packaging.png"));
     fs.copyFileSync(path.resolve("src/images/logo.png"), path.resolve("public/meyking.png"));
     fs.writeFileSync(path.resolve("public", "sitemap.xml"), xml);
+    if (process.env.CONTEXT === "deploy-preview") require("./scripts/check-catalogue")();
 };
 
 // Read one published list per build. Studio v2 and the Gatsby GraphQL schema
