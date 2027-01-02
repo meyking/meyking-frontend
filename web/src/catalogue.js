@@ -89,8 +89,14 @@ function description(code, blocks, quoteLink) {
 
 function categoryFor(product, categories) {
     if (categories.includes("Jewelry Box")) return "Jewelry box";
+    if (/^CB-0[6-8]/.test(product)) return "Corrugated display";
+    if (/^CB-05/.test(product)) return "Beverage carrier";
+    if (categories.includes("Corrugate Box")) return "Corrugated box";
+    if (/^E801/.test(product)) return "Packaging tape";
+    if (/^E802/.test(product)) return "Padded mailer";
     if (/macaron box/i.test(product)) return "Macaron box";
     if (/chocolate (tower )?box/i.test(product)) return "Chocolate box";
+    if (/chocolate tin/i.test(product)) return "Chocolate tin";
     if (/\bwine\b|icewine/i.test(product) && /box/i.test(product)) return "Wine box";
     if (/cognac box/i.test(product)) return "Cognac box";
     if (/tea box/i.test(product)) return "Tea box";
@@ -105,6 +111,28 @@ function categoryFor(product, categories) {
     if (/gift card holder/i.test(product)) return "Gift card holder";
     if (/flower box/i.test(product)) return "Flower box";
     return categories[0] || "Custom packaging";
+}
+
+// Describe which measurements matter without treating sample sizes as limits.
+function sizingFor({ code, label, category }) {
+    if (/^(Wine|Cognac|Perfume) box$/.test(category)) return "Send the bottle height including the cap, its widest dimensions and the number of bottles per box.";
+    if (/^(Chocolate|Macaron|Candy)/.test(category)) return "Give the size of one piece, the number per layer and how many layers you want.";
+    if (/Jewelry box|Watch Box|Necklace Box|Ring Box|Jewelry Box/.test(category + " " + label)) return "Measure the piece as it will sit in the box. Include the space needed for a cushion or insert.";
+    if (/^GB-/.test(code)) return "Give the hanger width, garment length and thickness of the garments on the hanger.";
+    if (/^TP-|^RTO-30$/.test(code)) return "Give the flat sheet width and length, and the paper weight in gsm if known.";
+    if (code === "E801") return "Specify the tape width, length per roll and core diameter.";
+    if (code === "E802") return "Measure the usable inside width and length, excluding the sealing flap. Include the packed thickness.";
+    if (/^CB-0[6-8]/.test(code)) return "Give the floor or counter space available, the height limit and the size and weight of each item.";
+    if (code === "CB-05") return "Give the number of drinks, the widest diameter of each container and the filled weight.";
+    if (/^P70[14]$/.test(code)) return "Specify the fill volume, flat width, height and gusset depth. Include the spout size if applicable.";
+    if (/Bag|Pouch/i.test(label) || /Bag/.test(category)) return "Give the finished width and height, gusset depth if any and the size of any handles.";
+    if (/Cup|Bowl|Bucket/.test(label)) return "Give the fill volume, height and rim dimensions. Include the lid size if you have one.";
+    if (code === "WBX-12" || /^MKT/.test(code)) return "Give the tray base length, width and side height. Include the size and packed weight of the contents.";
+    if (/^RTO-/.test(code)) return "Give the packed length, width and height, including space for toppings, lids or wrapping.";
+    if (/Tube|Round/.test(label)) return "Give the inside diameter and usable height with the lid in place.";
+    if (code === "WBX-10") return "Specify the paddle length and width and the stem and base diameters of the glasses.";
+    if (code === "PBX503") return "Give the card width, length and thickness, and how many cards the holder needs to fit.";
+    return "Give the inside length, width and height in mm or inches. Allow room for the product, insert and wrapping.";
 }
 
 // Describe visible construction, avoiding sales claims and ordering tips.
@@ -160,7 +188,8 @@ function prepareProduct(node) {
     const alt = describeImage(code, label, blocks);
     const card = { product, code, label, slug, alt, image: photos[0]?.gatsbyImageData || null,
         imageUrl: photos[0]?.url || null };
-    return { ...card, category, categories, industries, photos, quoteLink, _rawDescription: blocks };
+    return { ...card, category, categories, industries, photos, quoteLink, _rawDescription: blocks,
+        sizing: sizingFor({ code, label, category }) };
 }
 
 function cardFor({ product, label, code, slug, alt, image, imageUrl }) {

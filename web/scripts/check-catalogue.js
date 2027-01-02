@@ -38,7 +38,8 @@ function check() {
         if (route.startsWith("/category/")) assert(categoryLinks.has(route), "Unlinked " + route);
         if (route.startsWith("/products/") && route !== "/products/") {
             assert(/\/contact-us\/\?product=.+/.test(html), "Missing quote context " + route);
-            assert(html.includes("Minimum order") && html.includes("Lead time"), "Order details " + route);
+            assert(/<dt>Measurements<\/dt><dd>[^<]+/.test(html) && html.includes("Minimum order")
+                && html.includes("Lead time"), "Order details " + route);
             assert(!/the products with customer logo/i.test(html), "Old disclaimer " + route);
         }
     }

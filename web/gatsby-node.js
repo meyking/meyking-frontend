@@ -64,13 +64,20 @@ const { normalize, origin, pages } = require("./src/seo");
 const emptyGroups = new Set();
 
 const { prepareProduct, relatedProducts, cardFor } = require("./src/catalogue");
+const coverProducts = {
+    "/category/e-commerce/": "CB-03",
+    "/category/jewelry-box/": "PBX801",
+    "/category/paper-box/": "PBX509",
+    "/industry/jewelry-and-watches/": "PBX804",
+    "/industry/hospitality-and-confectionary/": "PBX720",
+};
+const movedPages = [
+    ["/home/", "/"],
+    ["/products/gb-06-polyester-garment-bag-fuschia/", "/products/gb-06-polyester-garment-bag-fuchsia/"],
+];
 
 exports.createPages = async ({ graphql, actions, reporter }) => {
-    // Let Gatsby register the permanent routes with Netlify's build adapter.
-    for (const [fromPath, toPath] of [
-        ["/home/", "/"],
-        ["/products/gb-06-polyester-garment-bag-fuschia/", "/products/gb-06-polyester-garment-bag-fuchsia/"],
-    ]) {
+    for (const [fromPath, toPath] of movedPages) {
         actions.createRedirect({ fromPath, toPath, isPermanent: true, force: true, redirectInBrowser: true });
     }
     const overrides = await getPageSeo(reporter);
@@ -94,7 +101,8 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
             if (!node.slug?.current) continue;
             const route = "/" + type + "/" + node.slug.current + "/";
             const cards = products.filter(item => item[field].includes(node.title)).map(cardFor);
-            const first = cards.find(card => card.image);
+            const first = cards.find(card => card.image && card.code === coverProducts[route])
+                || cards.find(card => card.image);
             const cover = node.thumbnail?.asset;
             const imageUrl = cover?.url || first?.imageUrl || null;
             const name = node.title.replace("Corrugate Box", "Corrugated boxes")
@@ -102,7 +110,7 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
             if (!cards.length) emptyGroups.add(route);
             else tiles.push({ name, route, title: node.title, count: cards.length,
                 image: cover?.gatsbyImageData || first?.image || null,
-                alt: cover?.gatsbyImageData ? name + " packaging examples" : first?.alt || name });
+                alt: cover?.gatsbyImageData ? "Examples of " + name.toLowerCase() : first?.alt || name });
             create(route, "ContainerPage", { name, products: cards, imageUrl });
         }
         return tiles;
@@ -135,6 +143,19 @@ exports.onPostBuild = async ({ graphql }) => {
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         ...urls, "</urlset>", ""].join("\n");
     const fs = require("fs");
+    // Keep old bookmarks working in a plain static export as well.
+    for (const [from, to] of movedPages) {
+        const directory = path.resolve("public", from.slice(1));
+        fs.mkdirSync(directory, { recursive: true });
+        fs.writeFileSync(path.join(directory, "index.html"), [
+            '<!doctype html><html lang="en"><head><meta charset="utf-8">',
+            '<title>Page moved | Meyking Enterprise</title>',
+            '<link rel="canonical" href="' + origin + to + '">',
+            '<script>location.replace(' + JSON.stringify(to) + ' + location.search + location.hash)</script>',
+            '<meta http-equiv="refresh" content="0;url=' + to + '">',
+            '</head><body><a href="' + to + '">Continue to the new page</a></body></html>',
+        ].join(""));
+    }
     fs.copyFileSync(path.resolve("src/images/hero-image.png"), path.resolve("public/packaging.png"));
     fs.copyFileSync(path.resolve("src/images/logo.png"), path.resolve("public/meyking.png"));
     fs.writeFileSync(path.resolve("public", "sitemap.xml"), xml);

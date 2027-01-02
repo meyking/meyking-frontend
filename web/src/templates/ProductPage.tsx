@@ -53,6 +53,7 @@ export default function ProductPage({ pageContext: item }) {
                         <h1>{item.label}</h1>
                         <div className={classes.quote}>
                             <dl>
+                                <dt>Measurements</dt><dd>{item.sizing}</dd>
                                 <dt>Minimum order (MOQ)</dt><dd>Ask for the minimum for your size, material and print design.</dd>
                                 <dt>Lead time</dt><dd>Include your quantity, destination and required arrival date for a production and delivery estimate.</dd>
                             </dl>

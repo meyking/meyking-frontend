@@ -1,4 +1,4 @@
-name: Verify preview links and catalogue layout
+name: Check legacy URLs and the updated catalogue
 on:
   push:
     branches: [fix/catalogue-and-quotes]
@@ -11,42 +11,37 @@ jobs:
     env:
       SITE: https://deploy-preview-5--meyking.netlify.app
     steps:
-      - name: Check domain configuration and previous redirect deployment
+      - name: Confirm the preview has changed
         run: |
-          dig +short meyking.com A
-          dig +short meyking.com AAAA
-          dig +short meyking.com NS
-          dig +short www.meyking.com CNAME
-          for route in /home/ /products/gb-06-polyester-garment-bag-fuschia/; do
-            curl -sS -o /dev/null -w "toml %{http_code} $route %{redirect_url}\n" --max-time 12 "https://6b3852d7db62d25629c4fe39--meyking.netlify.app$route"
-          done
-      - name: Check the updated preview
-        run: |
-          for i in {1..18}; do
-            curl -fsS --max-time 10 "$SITE/" -o home.html
-            if grep -q 'matching ribbon bows' home.html; then break; fi
+          for i in {1..22}; do
+            curl -fsS --max-time 10 "$SITE/products/pbx509-paper-box/" -o product.html
+            if grep -q 'Measurements' product.html; then break; fi
             sleep 7
           done
-          grep -q 'matching ribbon bows' home.html
-          for route in / /home /home/ /products/ /products/gb-06-polyester-garment-bag-fuschia /products/gb-06-polyester-garment-bag-fuschia/ /products/gb-06-polyester-garment-bag-fuchsia/ /products/pbx509-paper-box/ /category/paper-box/ /contact-us/ /favicon.ico /missing-example/ /__forms.html /sitemap.xml /robots.txt /privacy/ /terms/ /shipping/ /returns/ /faq/; do
+          grep -q 'Measurements' product.html
+      - name: Verify the two legacy routes and their final destinations
+        run: |
+          for route in /home /home/ /products/gb-06-polyester-garment-bag-fuschia /products/gb-06-polyester-garment-bag-fuschia/ /home/?ref=legacy /products/gb-06-polyester-garment-bag-fuchsia/ /products/ /missing-example/; do
             curl -sS -o /dev/null -w "%{http_code} $route %{redirect_url}\n" --max-time 12 "$SITE$route"
+          done
+          for route in /home/ /products/gb-06-polyester-garment-bag-fuschia/; do
+            google-chrome --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "$SITE$route" > page.html 2>chrome.log
+            grep -oE '<(title|h1)[^>]*>[^<]*' page.html | head -3
           done
           curl -fsS "$SITE/sitemap.xml" -o sitemap.xml
           grep -c '<loc>' sitemap.xml
           grep -c '/products/.' sitemap.xml
-      - name: Check the final catalogue and phone layout
+      - name: Inspect mobile and desktop pages
         run: |
           mkdir screenshots
           capture_page() {
             google-chrome --headless --disable-gpu --window-size="$1" --hide-scrollbars --virtual-time-budget=5000 --screenshot="screenshots/$2.png" "$SITE$3" 2>chrome.log
           }
-          capture_page 390,1330 home /
+          capture_page 320,1750 product /products/pbx509-paper-box/
           capture_page 1366,1750 categories /products/
-          capture_page 390,1540 product /products/pbx101-magnetic-box/
-          capture_page 390,1650 ecommerce /category/e-commerce/
-          capture_page 390,1000 missing /missing-example/
+          capture_page 390,2650 form "/contact-us/?product=PBX509%20Paper%20Box"
       - uses: actions/upload-artifact@v4
         with:
-          name: catalogue-layouts
+          name: final-layouts
           path: screenshots/
           retention-days: 1
