@@ -3,7 +3,7 @@
  *
  * See: https://www.gatsbyjs.org/docs/node-apis/
  */
-graphqlQuery = `
+const graphqlQuery = `
     query MyQuery {
         allSanityProduct(sort : {order : ASC, fields : product}) {
             edges {
@@ -11,6 +11,7 @@ graphqlQuery = `
                     id
                     thumbnail {
                         asset {
+                            url
                             gatsbyImageData(aspectRatio: 1, fit: CROP)
                         }
                     }
@@ -18,6 +19,7 @@ graphqlQuery = `
                     _rawDescription
                     images {
                         asset {
+                            url
                             gatsbyImageData(aspectRatio: 1, fit: CROP)
                         }
                     }
@@ -41,6 +43,7 @@ graphqlQuery = `
                     slug {
                         current
                     }
+                    thumbnail { asset { url gatsbyImageData(aspectRatio: 1, fit: CROP) } }
                 }
             }
         }
@@ -52,6 +55,7 @@ graphqlQuery = `
                             slug {
                                 current
                             }
+                    thumbnail { asset { url gatsbyImageData(aspectRatio: 1, fit: CROP) } }
                         }
                     }
                 }
@@ -59,119 +63,59 @@ graphqlQuery = `
 `;
 
 const path = require("path");
-const { normalize, origin } = require("./src/seo");
+const { normalize, origin, pages } = require("./src/seo");
 const emptyGroups = new Set();
-// A product with no thumbnail in Sanity uses its first gallery image instead.
-// A product with no images at all is treated as unpublished: it gets no
-// product page and is left off the category and industry pages.
-const publishedProducts = (data) =>
-    data.data.allSanityProduct.edges
-        .map(({ node }) => {
-            const thumbnail = node.thumbnail?.asset
-                ? node.thumbnail
-                : (node.images || []).find((image) => image?.asset);
-            return { node: { ...node, thumbnail } };
-        })
-        .filter(({ node }) => node.thumbnail);
-async function createProductsPage({ data, actions, reporter }) {
-    const { createPage } = actions;
-    if (data.errors) {
-        reporter.panic("Error loading sanity products!", reporter.errors);
-    }
-    const nodes = publishedProducts(data);
-    const productTemplate = path.resolve(`src/templates/ProductPage.tsx`);
-    nodes.forEach(({ node }) => {
-        if (node.slug === null){
-            console.log(node)
 
-        }
-    });
-    nodes.forEach(({ node }) => {
-        console.log(node);
-        const slug = node.slug.current;
-        console.log(`creating slug for ${slug}`);
-        createPage({
-            path: `/products/${slug}`,
-            component: productTemplate,
-            context: {
-                ...node,
-                slug: slug,
-            },
-        });
-    });
-}
+const { prepareProduct, relatedProducts, cardFor } = require("./src/catalogue");
 
-const createTagPages = (tagNodes, productNodes, name, tagKey, createPage) => {
-    const tagTemplate = path.resolve(`src/templates/ContainerPage.tsx`);
-    const tagMap = {};
-    const addProduct = (tag, info) => {
-        if (tag in tagMap) {
-            tagMap[tag].push(info);
-        } else {
-            tagMap[tag] = [info];
-        }
-    };
-    console.log("creating tagPages with ", name);
-    productNodes.map(({ node }) => {
-        const { product } = node;
-        const image = node.thumbnail.asset.gatsbyImageData;
-        console.log(node);
-        const tags = node[tagKey].map((tag) => tag.title);
-        const slug = node.slug.current;
-        const info = { product, image, slug };
-        for (const tag of tags) {
-            addProduct(tag, info);
-        }
-        return info;
-    });
-
-    tagNodes.forEach(({ node }) => {
-        console.log(node);
-        const slug = node.slug.current;
-        const { title } = node;
-        if (!tagMap[title]?.length) emptyGroups.add(normalize("/" + name + "/" + slug));
-        console.log(`creating slug for ${name}/${slug}`);
-        createPage({
-            path: `/${name}/${slug}`,
-            component: tagTemplate,
-            context: {
-                name: title,
-                products: tagMap[title],
-            },
-        });
-    });
-};
-async function createAllTagsPages({ data, actions, reporter }) {
-    const { createPage } = actions;
-    if (data.errors) {
-        reporter.panic("Error loading Sanity categories!", reporter.errors);
-    }
-    const productNodes = publishedProducts(data);
-    createTagPages(
-        data.data.allSanityCategory.edges,
-        productNodes,
-        "category",
-        "Categories",
-        createPage
-    );
-    createTagPages(
-        data.data.allSanityIndustry.edges,
-        productNodes,
-        "industry",
-        "industries",
-        createPage
-    );
-}
-// You can delete this file if you're not using it
 exports.createPages = async ({ graphql, actions, reporter }) => {
     const overrides = await getPageSeo(reporter);
-    const createPage = page => {
-        const pageSeo = overrides.get(normalize(page.path));
-        actions.createPage(pageSeo ? { ...page, context: { ...page.context, pageSeo } } : page);
-    };
-    const data = await graphql(graphqlQuery);
-    await createProductsPage({ data, actions: { createPage }, reporter });
-    await createAllTagsPages({ data, actions: { createPage }, reporter });
+    const result = await graphql(graphqlQuery);
+    if (result.errors) return reporter.panic("Cannot load the Sanity catalogue", result.errors);
+    const { allSanityProduct, allSanityCategory, allSanityIndustry } = result.data;
+    const products = allSanityProduct.edges.map(({ node }) => prepareProduct(node)).filter(Boolean);
+    const slugs = new Set();
+    emptyGroups.clear();
+    function create(route, template, context) {
+        const pageSeo = overrides.get(route);
+        actions.createPage({
+            path: route,
+            component: path.resolve("src/templates/" + template + ".tsx"),
+            context: pageSeo ? { ...context, pageSeo } : context,
+        });
+    }
+    function groups(edges, type, field) {
+        const tiles = [];
+        for (const { node } of edges) {
+            if (!node.slug?.current) continue;
+            const route = "/" + type + "/" + node.slug.current + "/";
+            const cards = products.filter(item => item[field].includes(node.title)).map(cardFor);
+            const first = cards.find(card => card.image);
+            const cover = node.thumbnail?.asset;
+            const imageUrl = cover?.url || first?.imageUrl || null;
+            const name = node.title.replace("Corrugate Box", "Corrugated boxes")
+                .replace("Confectionary", "Confectionery").replace("Ecommerce", "E-commerce");
+            if (!cards.length) emptyGroups.add(route);
+            else tiles.push({ name, route, title: node.title, count: cards.length,
+                image: cover?.gatsbyImageData || first?.image || null,
+                alt: cover?.gatsbyImageData ? name + " packaging examples" : first?.alt || name });
+            create(route, "ContainerPage", { name, products: cards, imageUrl });
+        }
+        return tiles;
+    }
+    const categories = groups(allSanityCategory.edges, "category", "categories");
+    const industries = groups(allSanityIndustry.edges, "industry", "industries");
+    create("/products/", "Catalogue", { categories, industries });
+    for (const item of products) {
+        if (slugs.has(item.slug)) return reporter.panic("Duplicate product path " + item.slug);
+        slugs.add(item.slug);
+        const parent = categories.find(group => group.title === item.categories[0]);
+        create("/products/" + item.slug + "/", "ProductPage", {
+            ...item, parent: parent ? { name: parent.name, route: parent.route } : null,
+            related: relatedProducts(item, products),
+        });
+    }
+    reporter.info("Catalogue: " + products.length + " products across " + categories.length + " categories");
 };
 
 exports.onPostBuild = async ({ graphql }) => {
@@ -179,14 +123,17 @@ exports.onPostBuild = async ({ graphql }) => {
     if (result.errors) throw new Error(JSON.stringify(result.errors));
     const paths = new Set(result.data.allSitePage.nodes.map(page => normalize(page.path)));
     const urls = [...paths].sort()
-        .filter(route => ["/", "/about-us/", "/contact-us/", "/products/"].includes(route)
+        .filter(route => Object.prototype.hasOwnProperty.call(pages, route)
             || /^\/(products|category|industry)\/[^/]+\/$/.test(route))
         .filter(route => !emptyGroups.has(route))
         .map(route => "  <url><loc>" + origin + encodeURI(decodeURI(route)).replace(/&/g, "&amp;") + "</loc></url>");
     const xml = ['<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
         ...urls, "</urlset>", ""].join("\n");
-    require("fs").writeFileSync(path.resolve("public", "sitemap.xml"), xml);
+    const fs = require("fs");
+    fs.copyFileSync(path.resolve("src/images/hero-image.png"), path.resolve("public/packaging.png"));
+    fs.copyFileSync(path.resolve("src/images/logo.png"), path.resolve("public/meyking.png"));
+    fs.writeFileSync(path.resolve("public", "sitemap.xml"), xml);
 };
 
 // Read one published list per build. Studio v2 and the Gatsby GraphQL schema

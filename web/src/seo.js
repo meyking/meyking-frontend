@@ -1,6 +1,11 @@
 const origin = "https://www.meyking.com";
 
 const pages = {
+    "/privacy/": ["Privacy notice | Meyking Enterprise", "How Meyking handles quote requests, contact details, artwork and website activity, and how to ask a privacy question."],
+    "/terms/": ["Website and quotation terms | Meyking Enterprise", "Read how to use Meyking packaging samples and review specifications, artwork and commercial details before placing an order."],
+    "/shipping/": ["Shipping information | Meyking Enterprise", "What to include in a custom packaging freight request and how to check delivery dates, charges and receiving requirements."],
+    "/returns/": ["Returns and order concerns | Meyking Enterprise", "How to report a damaged or incorrect custom packaging shipment and what order information to provide to Meyking."],
+    "/faq/": ["Custom packaging questions | Meyking Enterprise", "How to request pricing, specify a packaging size, prepare artwork and ask about minimum quantities, production time and delivery."],
     "/": [
         "Custom Packaging Supplier in Canada | Meyking Enterprise",
         "Meyking supplies custom paper bags, gift boxes and takeout packaging from Montreal. Browse examples and request a quote for your next order.",
@@ -81,14 +86,17 @@ function metadata(pathname, context = {}) {
         copy = [[label, code, "Meyking"].filter(Boolean).join(" | "),
             productSummary(context._rawDescription, label, code)];
     }
-    if (!copy) return null;
+    const missing = !copy;
+    if (missing) copy = ["Page not found | Meyking Enterprise",
+        "Find a packaging product, browse the Meyking catalogue or contact us about a custom packaging project."];
     const override = context.pageSeo || {};
     return {
         title: override.seoTitle?.trim() || copy[0],
         description: override.seoDescription?.trim() || copy[1],
-        canonical: origin + path,
+        canonical: missing ? null : origin + path,
+        missing,
         empty,
     };
 }
 
-module.exports = { metadata, normalize, origin };
+module.exports = { metadata, normalize, origin, pages, productParts };
