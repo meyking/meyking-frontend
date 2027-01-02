@@ -5,6 +5,26 @@ on:
     paths: [.github/workflows/preview-check.yml]
 permissions: {}
 jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '16.14.0'
+      - name: Build with the pinned toolchain and inspect generated redirect rules
+        run: |
+          corepack yarn install --frozen-lockfile --non-interactive --silent > ../install.log 2>&1 || { tail -15 ../install.log; exit 1; }
+          CONTEXT=deploy-preview ./node_modules/.bin/gatsby build > ../build.log 2>&1 || { tail -80 ../build.log; exit 1; }
+          grep -E "Validated|Catalogue:|onPostBuild" ../build.log || true
+          grep -E '(/home|gb-06-)' public/_redirects || true
+          head -c 700 public/home/index.html
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -1,0 +1,16 @@
+[build]
+  base = "web"
+  publish = "public/"
+  functions = "functions/"
+
+[[redirects]]
+  from = "/home"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/products/gb-06-polyester-garment-bag-fuschia"
+  to = "/products/gb-06-polyester-garment-bag-fuchsia/"
+  status = 301
+  force = true
