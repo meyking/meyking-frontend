@@ -36,7 +36,7 @@ module.exports = function wrapPageElement({ element, props }) {
     const context = props.pageContext || {};
     const seo = metadata(props.location.pathname, context);
     const image = context.imageUrl || origin + "/packaging.png";
-    const alt = context.imageUrl ? context.alt || context.name : "Meyking gift box with laces";
+    const alt = context.imageUrl ? context.alt || context.name : "Gold and black gift boxes with matching ribbon bows";
     const meta = [
         { name: "description", content: seo.description },
         { property: "og:site_name", content: "Meyking Enterprise" },

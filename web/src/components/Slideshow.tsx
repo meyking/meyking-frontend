@@ -24,7 +24,7 @@ export default function Banner() {
                     <p>Browse bags, boxes and food packaging. Choose an example to request pricing for your size, quantity and artwork.</p>
                     <LinkButton to="/products/">Explore all products</LinkButton>
                 </div>
-                <StaticImage src="../images/hero-image.png" alt="Meyking gift box with laces"
+                <StaticImage src="../images/hero-image.png" alt="Gold and black gift boxes with matching ribbon bows"
                     placeholder="blurred" loading="eager" />
             </div>
         </section>

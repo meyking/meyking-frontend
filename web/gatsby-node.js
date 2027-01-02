@@ -66,6 +66,13 @@ const emptyGroups = new Set();
 const { prepareProduct, relatedProducts, cardFor } = require("./src/catalogue");
 
 exports.createPages = async ({ graphql, actions, reporter }) => {
+    // Let Gatsby register the permanent routes with Netlify's build adapter.
+    for (const [fromPath, toPath] of [
+        ["/home/", "/"],
+        ["/products/gb-06-polyester-garment-bag-fuschia/", "/products/gb-06-polyester-garment-bag-fuchsia/"],
+    ]) {
+        actions.createRedirect({ fromPath, toPath, isPermanent: true, force: true, redirectInBrowser: true });
+    }
     const overrides = await getPageSeo(reporter);
     const result = await graphql(graphqlQuery);
     if (result.errors) return reporter.panic("Cannot load the Sanity catalogue", result.errors);

@@ -31,7 +31,7 @@ const useStyles = makeStyles({
         overflowX: "auto", scrollSnapType: "x mandatory", padding: ".35rem .35rem 1rem",
         "& a": { scrollSnapAlign: "start" },
         "@media (max-width: 900px)": { gridAutoColumns: "calc((100% - 1.5rem) / 2)" },
-        "@media (max-width: 580px)": { gridAutoColumns: "86%" } },
+        "@media (max-width: 580px)": { gridAutoColumns: "100%" } },
 });
 
 export default function Carousel() {

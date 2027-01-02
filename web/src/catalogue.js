@@ -99,7 +99,45 @@ function categoryFor(product, categories) {
     if (/cotton (tote )?bag/i.test(product)) return "Cotton bag";
     if (/^PBX50[5-9]|^PBX510/.test(product)) return "Gift box";
     if (/^PBX70[1-7]/.test(product)) return /Candy/.test(product) ? "Candy box" : "Gift box";
+    if (/magnetic box/i.test(product)) return "Magnetic box";
+    if (/tube box/i.test(product)) return "Paper tube";
+    if (/suitcase box/i.test(product)) return "Suitcase box";
+    if (/gift card holder/i.test(product)) return "Gift card holder";
+    if (/flower box/i.test(product)) return "Flower box";
     return categories[0] || "Custom packaging";
+}
+
+// Describe visible construction, avoiding sales claims and ordering tips.
+const imageDescriptions = {
+    "CB-01": "Medium corrugated mailer with a white paper wrap and printed interior",
+    "CB-03": "Brown kraft corrugated mailer with a tuck top and ear flaps",
+    "CB-04": "Small white paper-wrapped corrugated box with interior printing",
+    PBX201: "Cylindrical paperboard tube",
+    PBX202: "Cylindrical paperboard tea box",
+    PBX503: "Flat gift card box with a magnetic closure and printed lid",
+    PBX505: "Rigid gift box with an acetate window and ribbon closure",
+    PBX509: "Hinged paper box with rose gold foil and a ribbon bow",
+    PBX702: "Teardrop-shaped rigid gift box wrapped in white art paper",
+    PBX703: "Gift box with drawers and a rigid lid",
+    PBX801: "Hinged ring box with an embossed faux leather finish",
+    PBX804: "Small hinged jewelry box wrapped in navy linen",
+    "RSN-04": "Small nonwoven gift bag",
+    "RSN-05": "Laminated market bag with a webbing handle and gift tag",
+    "RSN-06": "Insulated nonwoven bag with a zipper and reinforced handles",
+    "RSN-07": "Nonwoven grocery bag with a webbing handle and gift tag",
+    "RSW-02": "Woven shopping bag with a reinforced top and webbing handle",
+};
+
+function describeImage(code, label, blocks) {
+    const first = blocks.length ? textOf(blocks[0]).split(/[.!?](?:\s|$)/)[0] : "";
+    const sentence = /^(?:A |An |These |This |Black edging |Narrow )/.test(first)
+        && first.length <= 110 && !/\b(?:tell|include|specify|need|measure|choose|ask)\b/i.test(first);
+    const feature = blocks.map(textOf).find(text =>
+        text.length <= 88 && /^(?:Custom (?:rigid|tray|drawer|collapsible|floral|heart)|Rigid (?:book|setup box with)|Round paper bowl|Drawstring |Laminated |Ring box with|Tube box with|Rectangular |Custom-printed paper bags)/i.test(text)
+        && text.toLowerCase() !== label.toLowerCase());
+    const caption = imageDescriptions[code] || (sentence && first)
+        || (feature ? label + ", " + feature.replace(/^Custom /, "") : label);
+    return [caption, code].filter(Boolean).join(" · ");
 }
 
 function prepareProduct(node) {
@@ -119,10 +157,7 @@ function prepareProduct(node) {
     const industries = (node.industries || []).filter(Boolean).map(tag => tag.title);
     const category = categoryFor(product, categories);
     if (category === "Jewelry box") categories.sort((a, b) => Number(b === "Jewelry Box") - Number(a === "Jewelry Box"));
-    const detail = blocks.map(textOf).find(text =>
-        text.length > 10 && text.length <= 78 && !/^(?:material|please|tell us|use|size|specify|ideal|choose|available|customization|logo|finish|ask|dimensions|include)\b/i.test(text)
-        && !text.includes(":") && !/[.!?]$/.test(text) && text.toLowerCase() !== label.toLowerCase());
-    const alt = [label, detail, code].filter(Boolean).join(", ");
+    const alt = describeImage(code, label, blocks);
     const card = { product, code, label, slug, alt, image: photos[0]?.gatsbyImageData || null,
         imageUrl: photos[0]?.url || null };
     return { ...card, category, categories, industries, photos, quoteLink, _rawDescription: blocks };
