@@ -15,7 +15,8 @@ export default function Products({ pageContext, location }) {
             {products?.length ? (
                 <div className="tiles">
                     {products.map(({ product, image, slug }) => (
-                        <ProductTile key={slug} title={product} image={image} to={"/products/" + slug + "/"} />
+                        <ProductTile key={slug} title={product} image={image}
+                            origin={{ path: location.pathname, name }} to={"/products/" + slug + "/"} />
                     ))}
                 </div>
             ) : <Link className="action" to="/contact-us/">Ask about this packaging ↗</Link>}

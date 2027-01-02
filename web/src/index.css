@@ -83,3 +83,15 @@ body {
     .site .intro { margin: 18px 0 30px; gap: 14px; }
     .site footer { margin-top: 42px; gap: 16px; }
 }
+.site a.quote, .site button.quote {
+    display: inline-block;
+    background: #165f91;
+    color: white;
+    padding: 11px 20px;
+    text-align: center;
+}
+.site .quote:hover { background: #10486e; }
+.site .intro h1 { margin-bottom: 0; }
+@media (max-width: 780px) {
+    .site nav a.quote { display: block; margin-top: 8px; }
+}

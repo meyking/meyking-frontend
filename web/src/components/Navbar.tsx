@@ -14,7 +14,7 @@ const useStyles = makeStyles({
         "& img": { width: 47 },
     },
     menu: { display: "none" },
-    links: { display: "flex", gap: "clamp(22px, 3vw, 54px)" },
+    links: { display: "flex", alignItems: "center", gap: "clamp(22px, 3vw, 54px)" },
     "@media (max-width:780px)": {
         bar: { height: 67 },
         brand: { fontSize: 22, "& img": { width: 38 } },
@@ -28,7 +28,7 @@ const useStyles = makeStyles({
     },
 });
 
-export default function Navbar() {
+export default function Navbar({ industry }) {
     const classes = useStyles();
     const [open, setOpen] = useState(false);
     const button = useRef<HTMLButtonElement>(null);
@@ -48,10 +48,10 @@ export default function Navbar() {
                 {open ? "Close" : "Menu"}
             </button>
             <nav className={classes.links} id="navigation" data-open={String(open)} onClick={close}>
-                <Link to="/products/">Products</Link>
-                <Link to="/products/?group=industry">Industries</Link>
+                <Link getProps={({ isCurrent }) => ({ "aria-current": isCurrent && !industry ? "page" : undefined })} to="/products/">Products</Link>
+                <Link getProps={() => ({ "aria-current": industry ? "page" : undefined })} to="/products/?group=industry">Industries</Link>
                 <Link to="/about-us/">About us</Link>
-                <Link to="/contact-us/">Request a quote ↗</Link>
+                <Link className="quote" to="/contact-us/">Request a quote ↗</Link>
             </nav>
         </header>
     );

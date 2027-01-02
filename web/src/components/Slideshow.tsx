@@ -7,10 +7,10 @@ const useStyles = makeStyles({
     stage: {
         display: "flex", alignItems: "center", justifyContent: "center",
         background: "#e8e4de", aspectRatio: "3.05", overflow: "hidden",
-        "& a": { flex: "0 0 34%", display: "block", position: "relative" },
+        "& a": { flex: "0 0 32%", display: "block", position: "relative" },
         "& a:focus-visible": { outlineOffset: -5 },
         "& a:hover, & a:focus-visible": { zIndex: 1 },
-        "& a:nth-child(2)": { flexBasis: "40%" },
+        "& a:nth-child(2)": { flexBasis: "36%" },
         "& a:only-child": { flexBasis: "32%" },
     },
     photo: { display: "block", width: "100%" },
@@ -23,10 +23,10 @@ const useStyles = makeStyles({
     },
     "@media (max-width:780px)": {
         stage: {
-            aspectRatio: "1.55",
-            "& a": { flexBasis: "36%" },
-            "& a:nth-child(2)": { flexBasis: "44%" },
-            "& a:only-child": { flexBasis: "64%" },
+            aspectRatio: "1.8",
+            "& a, & a:nth-child(2)": { flexBasis: "50%" },
+            "& a:nth-child(n+3)": { display: "none" },
+            "& a:only-child": { flexBasis: "55%" },
         },
         controls: {
             fontSize: 13,

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { StaticImage } from "gatsby-plugin-image";
 import Alert from "@material-ui/lab/Alert";
 import { Layout } from "../layout";
 import { makeStyles } from "@material-ui/styles";
@@ -6,8 +7,9 @@ import { TextField } from "@material-ui/core";
 
 const useStyles = makeStyles({
     container: { minWidth: 0 },
+    supporting: { marginTop: 28, "@media (max-width:780px)": { display: "none" } },
     bannerShopNow: {
-        "&&": { background: "#282826", color: "white", padding: "12px 26px", marginTop: 18 },
+        "&&": { color: "white", padding: "12px 26px", marginTop: 18 },
         "&:disabled": { opacity: 0.6 },
     },
     padded: { "&&": { marginBottom: 22 } },
@@ -37,18 +39,40 @@ function getSubjectValue(location) {
 const ContactUs = ({location}) => {
     const classes = useStyles();
     const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
-    const [invalid, setInvalid] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const validate = (field: HTMLInputElement | HTMLTextAreaElement) => {
+        if (!field.value.trim()) return "This field is required.";
+        if (field.type === "email" && !field.validity.valid) return "Enter a valid email address.";
+        if (field.name === "phone") {
+            const number = field.value.trim().replace(/\s*(?:ext\.?|x|#)\s*\d+$/i, "");
+            if (!/^\+?[\d\s().-]+$/.test(number) || number.replace(/\D/g, "").length < 7)
+                return "Enter a phone number with at least 7 digits.";
+        }
+        return "";
+    };
+    const fieldProps = (name: string) => {
+        const check = ({ target }: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            const message = validate(target);
+            setErrors(previous => ({ ...previous, [name]: message }));
+        };
+        return {
+            id: "quote-" + name, name, error: !!errors[name], helperText: errors[name],
+            onBlur: check, onChange: errors[name] ? check : undefined,
+        };
+    };
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (status === "sending") return;
         const form = e.currentTarget;
-        if (!form.checkValidity()) {
-            setInvalid(true);
+        const fields = Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input[required], textarea[required]"));
+        const messages = Object.fromEntries(fields.map(field => [field.name, validate(field)]));
+        setErrors(messages);
+        const firstError = fields.find(field => messages[field.name]);
+        if (firstError) {
             setStatus("idle");
-            form.reportValidity();
+            firstError.focus();
             return;
         }
-        setInvalid(false);
         setStatus("sending");
         const body = new URLSearchParams();
         new FormData(form).forEach((value, key) => {
@@ -82,7 +106,7 @@ const ContactUs = ({location}) => {
                 </p>
                 <div className={classes.rowForm}>
                     <TextField
-                        name="firstName"
+                        {...fieldProps("firstName")}
                         label="First name"
                         variant="outlined"
                         className={classes.padded}
@@ -90,7 +114,7 @@ const ContactUs = ({location}) => {
                         required
                     />
                     <TextField
-                        name="lastName"
+                        {...fieldProps("lastName")}
                         label="Last name"
                         required
                         variant="outlined"
@@ -101,7 +125,7 @@ const ContactUs = ({location}) => {
                 <div className={classes.rowForm}>
                     <TextField
                         required
-                        name="email"
+                        {...fieldProps("email")}
                         label="Email address"
                         type="email"
                         variant="outlined"
@@ -111,14 +135,16 @@ const ContactUs = ({location}) => {
                 </div>
                 <div className={classes.rowForm}>
                     <TextField
-                        name="company"
+                        {...fieldProps("company")}
                         required
                         label="Company"
                         variant="outlined"
                         className={classes.padded}
                     />
                     <TextField
-                        name="phone"
+                        {...fieldProps("phone")}
+                        type="tel"
+                        autoComplete="tel"
                         required
                         label="Phone"
                         variant="outlined"
@@ -129,7 +155,7 @@ const ContactUs = ({location}) => {
                 <div className={classes.rowForm}>
                     <TextField
                         required
-                        name="inquirySubject"
+                        {...fieldProps("inquirySubject")}
                         label="Subject"
                         variant="outlined"
                         className={classes.padded}
@@ -138,7 +164,7 @@ const ContactUs = ({location}) => {
                     />
                 </div>
                 <TextField
-                    name="message"
+                    {...fieldProps("message")}
                     label="Your message"
                     variant="outlined"
                     required
@@ -147,16 +173,11 @@ const ContactUs = ({location}) => {
                     maxRows={15}
                     multiline={true}
                 />
-                <button className={classes.bannerShopNow} type="submit" disabled={status === "sending"}>
+                <button className={classes.bannerShopNow + " quote"} type="submit" disabled={status === "sending"}>
                     {status === "sending" ? "Sending..." : "Send inquiry"}
                 </button>
             </form>
             <br/>
-            {invalid && (
-                <Alert severity="warning">
-                    Please make sure to fill out all required fields. Make sure to provide a valid email as well.
-                </Alert>
-            )}
             {status === "success" && (
                 <Alert severity="success">
                     Thank you. Your inquiry has been submitted.
@@ -174,6 +195,7 @@ const ContactUs = ({location}) => {
 
 
 export default function ContactUsPage({ location }) {
+    const classes = useStyles();
     return (
         <Layout>
             <div className="split">
@@ -188,6 +210,9 @@ export default function ContactUsPage({ location }) {
                     <h2>Head office</h2>
                     <p>5475, rue Paré, suite 228<br />Mont-Royal, Québec H4P 1P7, Canada</p>
                     <a className="action" href="https://goo.gl/maps/BFiMvii8yGjmeE5n7">Google Maps ↗</a>
+                    <div className={classes.supporting}>
+                        <StaticImage src="../images/hero-image.png" alt="Gift boxes with ribbon closures" />
+                    </div>
                 </section>
             </div>
         </Layout>
