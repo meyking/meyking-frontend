@@ -1,22 +1,18 @@
-import {styled} from "@material-ui/core/styles"
+import { styled } from "@material-ui/core/styles";
+import { Link } from "gatsby";
+
 const styles = {
-    '&:hover' : {
-        background : "#4a5863",
-        transitionDuration : "200ms"
-    },
-    background: "#4D5E6B",
-    color: "white",
-    padding: 10,
-    fontFamily : "Poppins",
-    fontSize : "1.2rem",
-    border: "none",
-    paddingLeft: 20,
-    paddingRight: 20,
-    marginTop: 10,
-    "& > a" : {
-        color : "white",
-        textDecoration : "none",
-    }
-    ,
-}
-export default styled("button")(styles)
+    display: "inline-block",
+    padding: "0.85rem 1.4rem",
+    background: "#354f61",
+    color: "#fff",
+    font: "500 1rem Poppins, sans-serif",
+    lineHeight: 1.45,
+    border: 0,
+    cursor: "pointer",
+    textDecoration: "none",
+    "&:hover": { background: "#203747" },
+    "&:disabled": { cursor: "wait", opacity: 0.7 },
+};
+export const LinkButton = styled(Link)(styles);
+export default styled("button")(styles);

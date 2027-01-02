@@ -1,269 +1,158 @@
-import React, { useState } from "react";
-import Grid from "@material-ui/core/Grid";
-import Alert from "@material-ui/lab/Alert"
-import { Layout } from "../layout";
-import SimpleSlider from "../components/Slideshow";
+import React, { useEffect, useState } from "react";
+import { Link } from "gatsby";
 import { makeStyles } from "@material-ui/styles";
-import { TextField, Typography } from "@material-ui/core";
-const useStyles = makeStyles({
-    container: {
-        width: "95%",
-        margin: "auto",
-        marginBottom: "3rem",
-    },
+import { Layout } from "../layout";
+import Button from "../components/Button";
+import { record } from "../metrics";
 
-    bannerShopNow: {
-        "&:hover": {
-            background: "#4a5863",
-            transitionDuration: "200ms",
-        },
-        background: "#4D5E6B",
-        color: "white",
-        fontFamily: "Poppins",
-        fontSize: "1.2rem",
-        border: "none",
-        padding: "0.5em 3em",
-        marginTop: "1.5rem",
-        "& > a": {
-            color: "white",
-            textDecoration: "none",
-        },
-    },
-    header: {
-        fontSize: "2rem",
-        marginBottom: "1rem",
-    },
-    padded: {
-        marginBottom: "1.5rem",
-    },
+const useStyles = makeStyles({
+    columns: { display: "grid", gap: "clamp(2rem, 5vw, 5rem)", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 2fr)",
+        "@media (max-width: 760px)": { gridTemplateColumns: "minmax(0, 1fr)" } },
+    aside: { "& address": { fontStyle: "normal" }, "& h2": { marginTop: "1.5rem", fontSize: "1.2rem" } },
     form: {
-        // width: "60vw",
-        minWidth: "300px",
+        minWidth: 0, borderTop: "2px solid #1c608a", paddingTop: "1.25rem",
+        "& label": { display: "block", fontSize: ".95rem", fontWeight: 500, minWidth: 0, marginBottom: "1rem" },
+        "& input, & textarea": { display: "block", marginTop: ".35rem", width: "100%", minWidth: 0,
+            background: "#fff", border: "1px solid #839ca9", borderRadius: 0, color: "#172f40",
+            padding: ".7rem", font: "400 1rem/1.5 Montserrat, Arial, sans-serif" },
+        "& input[type=hidden]": { display: "none" },
+        "& textarea": { resize: "vertical" },
+        "& small": { display: "block", marginTop: ".45rem", fontWeight: 400 },
+        "& fieldset": { margin: 0, padding: 0, border: 0, minWidth: 0 },
+        "& legend": { padding: 0, fontSize: "1.25rem", fontWeight: 600, marginBottom: "1rem" },
     },
-    rowForm: {
-        display: "flex",
-        justifyContent: "space-between",
-        "& > * ": {
-            flexGrow: 1,
-            marginRight: "2rem",
-        },
-        "& > *:last-child": {
-            marginRight: "0rem",
-        },
-    },
+    pair: { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", columnGap: "1.2rem",
+        "@media (max-width: 580px)": { gridTemplateColumns: "minmax(0, 1fr)" } },
+    message: { marginTop: "1rem", padding: "1rem", background: "#eef4f6" },
 });
-function getSubjectValue(location) {
-    try {
-        const prodName = location.state.product;
-        if (prodName === undefined) {
-            return "";
-        } else {
-            return "Quote for " + prodName;
-        }
-    } catch (e) {
-        return "";
-    }
-}
-const ContactUs = ({location}) => {
+
+function ContactForm({ location }) {
     const classes = useStyles();
     const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
-    const [invalid, setInvalid] = useState(false);
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
+    const [fileError, setFileError] = useState("");
+    const [product, setProduct] = useState("");
+    const [subject, setSubject] = useState("");
+    const search = location?.search || "";
+    const previous = location?.state?.product;
+    useEffect(() => {
+        const name = (new URLSearchParams(search).get("product") || previous || "").slice(0, 160);
+        setProduct(name);
+        setSubject(name ? "Quote for " + name : "");
+    }, [search, previous]);
+
+    function artworkError(file?: File) {
+        if (!file?.name) return "";
+        if (!/\.(pdf|jpg|jpeg|png)$/i.test(file.name)) return "Choose a PDF, JPG or PNG file.";
+        if (!file.size || file.size > 7000000) return "Choose a non-empty artwork file of 7 MB or less.";
+        return "";
+    }
+
+    async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+        event.preventDefault();
         if (status === "sending") return;
-        const form = e.currentTarget;
-        if (!form.checkValidity()) {
-            setInvalid(true);
-            setStatus("idle");
-            form.reportValidity();
-            return;
-        }
-        setInvalid(false);
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const artwork = data.get("artwork") as File;
+        const problem = artworkError(artwork);
+        setFileError(problem);
+        if (problem) return;
         setStatus("sending");
-        const body = new URLSearchParams();
-        new FormData(form).forEach((value, key) => {
-            if (typeof value === "string") body.append(key, value);
-        });
         try {
-            const resp = await fetch("/__forms.html", {
-                method: "POST",
-                body: body.toString(),
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded",
-                },
+            // Let the browser set the multipart boundary for uploads.
+            data.delete("artwork");
+            const encoded = new URLSearchParams();
+            data.forEach((value, key) => { if (typeof value === "string") encoded.append(key, value); });
+            if (artwork?.name) data.append("artwork", artwork);
+            const response = await fetch("/__forms.html", {
+                method: "POST", body: artwork?.name ? data : encoded,
             });
-            if (!resp.ok) throw new Error("Submission failed");
-            setStatus("success");
+            if (!response.ok) throw new Error("Submission failed");
             form.reset();
+            setSubject("");
+            setProduct("");
+            setStatus("success");
+            record("inquiry");
         } catch {
-            // Preserve the inquiry so the visitor can retry or send it by email.
             setStatus("error");
         }
-    };
+    }
+
     return (
-        <div className={classes.container}>
-            <div className={classes.header}> Contact Us </div>
-            <form name="contact-inquiry" method="POST" action="/__forms.html" className={classes.form} onSubmit={handleSubmit} noValidate>
-                <input type="hidden" name="form-name" value="contact-inquiry" />
-                <input type="hidden" name="subject" value="Meyking website inquiry" />
-                <p hidden>
-                    <label>Leave this field empty <input name="bot-field" type="text" tabIndex={-1} autoComplete="off" /></label>
-                </p>
-                <div className={classes.rowForm}>
-                    <TextField
-                        name="firstName"
-                        label="First Name"
-                        variant="outlined"
-                        className={classes.padded}
-                        fullWidth
-                        required
-                    />
-                    <TextField
-                        name="lastName"
-                        label="Last Name"
-                        required
-                        variant="outlined"
-                        className={classes.padded}
-                        fullWidth
-                    />
+        <form className={classes.form} name="contact-inquiry" method="POST" action="/__forms.html"
+            encType="multipart/form-data" onSubmit={handleSubmit}>
+            <input type="hidden" name="form-name" value="contact-inquiry" />
+            <input type="hidden" name="subject" value="Meyking website inquiry" />
+            <div hidden><label>Leave blank<input type="text" name="bot-field" tabIndex={-1} autoComplete="off" /></label></div>
+            <p>Fields marked * are required. For general questions, leave the packaging details blank.</p>
+            <fieldset disabled={status === "sending"}>
+                <legend>Your details</legend>
+                <div className={classes.pair}>
+                    <label>First name *<input name="firstName" required autoComplete="given-name" maxLength={100} /></label>
+                    <label>Last name *<input name="lastName" required autoComplete="family-name" maxLength={100} /></label>
+                    <label>Email *<input type="email" name="email" required autoComplete="email" maxLength={254} /></label>
+                    <label>Phone<input type="tel" name="phone" autoComplete="tel" maxLength={50} /></label>
                 </div>
-                <div className={classes.rowForm}>
-                    <TextField
-                        required
-                        name="email"
-                        label="Email Address"
-                        type="email"
-                        variant="outlined"
-                        className={classes.padded}
-                        fullWidth
-                    />
+                <label>Company<input name="company" autoComplete="organization" maxLength={160} /></label>
+            </fieldset>
+            <fieldset disabled={status === "sending"}>
+                <legend>Packaging details</legend>
+                <label>Product or item code<input name="product" value={product} maxLength={160}
+                    onChange={event => {
+                        const value = event.target.value;
+                        if (!subject || subject === "Quote for " + product) setSubject(value ? "Quote for " + value : "");
+                        setProduct(value);
+                    }} /></label>
+                <div className={classes.pair}>
+                    <label>Quantity in pieces<input name="quantity" maxLength={80} placeholder="5,000 or 10,000" /></label>
+                    <label>Dimensions and units<input name="dimensions" maxLength={150} placeholder="L × W × H in mm or inches" /></label>
+                    <label>Delivery city and postal code<input name="destination" maxLength={160} /></label>
+                    <label>Requested arrival date<input type="date" name="arrivalDate" /></label>
                 </div>
-                <div className={classes.rowForm}>
-                    <TextField
-                        name="company"
-                        required
-                        label="Company"
-                        variant="outlined"
-                        className={classes.padded}
-                    />
-                    <TextField
-                        name="phone"
-                        required
-                        label="Phone"
-                        variant="outlined"
-                        className={classes.padded}
-                    />
-                </div>
-
-                <div className={classes.rowForm}>
-                    <TextField
-                        required
-                        name="inquirySubject"
-                        label="Subject"
-                        variant="outlined"
-                        className={classes.padded}
-                        defaultValue={getSubjectValue(location)}
-                        fullWidth
-                    />
-                </div>
-                <TextField
-                    name="message"
-                    label="Your Message"
-                    variant="outlined"
-                    required
-                    rows={6}
-                    fullWidth
-                    maxRows={15}
-                    multiline={true}
-                />
-                <button className={classes.bannerShopNow} type="submit" disabled={status === "sending"}>
-                    {status === "sending" ? "SENDING..." : "SUBMIT"}
-                </button>
-            </form>
-            <br/>
-            {invalid && (
-                <Alert severity="warning">
-                    Please make sure to fill out all required fields. Make sure to provide a valid email as well.
-                </Alert>
-            )}
-            {status === "success" && (
-                <Alert severity="success">
-                    Thank you. Your inquiry has been submitted.
-                </Alert>
-            )}
-            {status === "error" && (
-                <Alert severity="error">
-                    We could not confirm submission. Please try again or email{" "}
-                    <a href="mailto:info@meyking.com">info@meyking.com</a>. Your entered details have been retained.
-                </Alert>
-            )}
-        </div>
+                <label>Artwork or drawing<input type="file" name="artwork"
+                    accept=".pdf,.png,.jpg,.jpeg" aria-describedby="art-help"
+                    onChange={e => setFileError(artworkError(e.target.files?.[0]))} />
+                    <small id="art-help">One PDF, JPG or PNG up to 7 MB. For confidential artwork, contact us first to arrange a transfer.</small>
+                </label>
+                {fileError && <p role="alert">{fileError}</p>}
+                <label>Subject *<input name="inquirySubject" required maxLength={200} value={subject}
+                    onChange={e => setSubject(e.target.value)} /></label>
+                <label>Message *<textarea name="message" rows={5} required maxLength={8000}
+                    placeholder="What are you packing? Include any material, printing or finish requirements." /></label>
+            </fieldset>
+            <p>We use your details to respond to this inquiry. <Link to="/privacy/">Privacy notice</Link></p>
+            <Button type="submit" disabled={status === "sending" || !!fileError}>
+                {status === "sending" ? "Sending…" : "Send inquiry"}
+            </Button>
+            {status === "success" && <div role="status" className={classes.message}>Thank you. Your inquiry was submitted.</div>}
+            {status === "error" && <div role="alert" className={classes.message}>
+                We could not confirm submission. Your details are still here. Try again or email{" "}
+                <a href="mailto:info@meyking.com">info@meyking.com</a>.
+            </div>}
+        </form>
     );
-};
+}
 
-const useCustomerServiceStyles = makeStyles({
-    header: {
-        fontSize: "2em",
-    },
-    subHeader: {
-        fontSize: "1.5em",
-    },
-    text: {
-        fontSize: "1.2em",
-    },
-});
-const CustomerServiceInfo = () => {
-    const classes = useCustomerServiceStyles();
-    return (
-        <div
-            style={{
-                width: "95%",
-                margin: "auto",
-                lineHeight: "1.5",
-                fontSize: "0.9rem",
-            }}
-        >
-            <div className={classes.header}> Customer Service </div>
-            <p className={classes.text}>
-                Phone:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (514) 731-8868 <br />
-                Fax:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(514)
-                731-8838 <br />
-                Email: info@meyking.com
-            </p>
-            <div className={classes.subHeader}>Head Office</div>
-            <p className={classes.text}>
-                5475, rue Paré, suite 228
-                <br /> Mont-Royal, Québec, H4P 1P7, Canada
-            </p>
-            <p className={classes.text}>
-                Click <a href="https://goo.gl/maps/BFiMvii8yGjmeE5n7">here</a>{" "}
-                to find us on Google Maps
-            </p>
-        </div>
-    );
-};
-
-const ContactUsPage = ({location}) => {
-    //name
-    //phone number
-    //email <address>
-    // company name (optional)
-    // message
+export default function ContactUs({ location }) {
     const classes = useStyles();
     return (
         <Layout>
-            <SimpleSlider hideAboutUs={true} />
-            <br />
-            <br />
-            <Grid container style={{ maxWidth: "1600px", margin: "auto" }}>
-                <Grid item sm={12} md={4}>
-                    <CustomerServiceInfo />
-                </Grid>
-                <Grid item sm={12} md={8}>
-                    <ContactUs location={location}/>
-                </Grid>
-            </Grid>
+            <div className="wrap page">
+                <h1>Contact us for a quote</h1>
+                <div className={classes.columns}>
+                    <aside className={classes.aside}>
+                        <p>Include a product name or item code, your quantities and the delivery destination. If you have a deadline, give us the date you need the packaging on site.</p>
+                        <h2>Customer service</h2>
+                        <p><a href="tel:+15147318868">+1 514 731-8868</a><br />
+                            <a href="mailto:info@meyking.com">info@meyking.com</a><br />
+                            Fax +1 514 731-8838</p>
+                        <h2>Montréal office</h2>
+                        <address>5475 rue Paré, suite 228<br />Mont-Royal, Québec H4P 1P7<br />Canada</address>
+                        <p><a href="https://goo.gl/maps/BFiMvii8yGjmeE5n7">View on Google Maps</a></p>
+                        <p>Montréal observes Eastern Time. You can submit an inquiry at any time. For a time-sensitive request, please call.</p>
+                    </aside>
+                    <ContactForm location={location} />
+                </div>
+            </div>
         </Layout>
     );
-};
-export default ContactUsPage;
+}

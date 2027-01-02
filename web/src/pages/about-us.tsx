@@ -1,29 +1,19 @@
-import {Layout} from "../layout"
 import React from "react";
-import SimpleSlider from "../components/Slideshow"
-import {makeStyles} from "@material-ui/styles";
-const useStyles = makeStyles({
-    container : {
-        width : "80%",
-        margin : "auto",
-        marginTop : "2rem"
-    }, 
-    header : {
-        fontSize : "2rem"
-    }
-})
-const About = () => {
-    const classes = useStyles()
+import { Layout } from "../layout";
+import { LinkButton } from "../components/Button";
+import { Link } from "gatsby";
+
+export default function About() {
     return (
         <Layout>
-            <SimpleSlider hideAboutUs={true}/>
-            <div className={classes.container}>
-                <div className={classes.header}>About Meyking</div>
-                <p>
-                    At Meyking Enterprise, we are dedicated to provide you with the number one solution to custom packaging. We have an ample supply of bags, boxes, and have worked for many companies such as Sephora, Pandora, and Michael Kors.
-                </p>
+            <div className="wrap page copy">
+                <h1>About Meyking Enterprise</h1>
+                <p>Meyking Enterprise supplies custom packaging from Mont-Royal, Québec. Our catalogue includes paper shopping bags, rigid gift boxes, reusable bags, mailers and food packaging.</p>
+                <h2>Planning an order</h2>
+                <p>Browse the <Link to="/products/">product catalogue</Link> for an example close to your project. Each product page links to a quote request with its name and item code already filled in.</p>
+                <p>Tell us what you are packing, how many units you need and where they will be delivered. If you have artwork or a drawing, you can attach it to the request.</p>
+                <LinkButton to="/contact-us/">Contact our team</LinkButton>
             </div>
         </Layout>
     );
-};
-export default About;
+}

@@ -6,7 +6,7 @@
   <title>Meyking contact form</title>
 </head>
 <body>
-  <form name="contact-inquiry" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <form name="contact-inquiry" method="POST" enctype="multipart/form-data" data-netlify="true" netlify-honeypot="bot-field" hidden>
     <input type="hidden" name="form-name" value="contact-inquiry">
     <input type="hidden" name="subject" value="Meyking website inquiry">
     <input name="bot-field" type="text">
@@ -15,9 +15,15 @@
     <input name="email" type="email">
     <input name="company" type="text">
     <input name="phone" type="tel">
+    <input name="product" type="text">
+    <input name="quantity" type="text">
+    <input name="dimensions" type="text">
+    <input name="destination" type="text">
+    <input name="arrivalDate" type="date">
+    <input name="artwork" type="file">
     <input name="inquirySubject" type="text">
     <textarea name="message"></textarea>
   </form>
-  <p><a href="/contact-us">Contact Meyking</a></p>
+  <p><a href="/contact-us/">Contact Meyking</a></p>
 </body>
 </html>

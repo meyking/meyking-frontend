@@ -1,140 +1,32 @@
-import React, { Component } from "react";
+import React from "react";
 import { makeStyles } from "@material-ui/styles";
-import { useMediaQuery } from "@material-ui/core";
-import { Link } from "gatsby";
-import Img from "gatsby-image";
 import { StaticImage } from "gatsby-plugin-image";
+import { LinkButton } from "./Button";
 
 const useStyles = makeStyles({
-    root: {
-        background: "rgb(238,244,246)",
-        padding: "5%",
+    root: { background: "#eef4f6" },
+    hero: { display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, .9fr)", alignItems: "center",
+        gap: "4vw", paddingBlock: "clamp(2rem, 4vw, 4rem)",
+        "& h1": { fontSize: "clamp(2rem, 4.5vw, 4rem)" },
+        "& p": { maxWidth: "32rem", marginBottom: "1.5rem", fontSize: "1.12rem" },
+        "@media (max-width: 700px)": { gridTemplateColumns: "minmax(0, 1fr)", gap: "1.6rem",
+            "& p": { fontSize: "1rem" }, "& > :last-child": { maxWidth: "310px", justifySelf: "center" } },
     },
-    bannerSlide: {
-        padding: 30,
-    },
-    bannerBranding: {
-        display: "flex",
-        alignItems: "flex-start",
-    },
-    bannerShopNow: {
-        '&:hover' : {
-            background : "#4a5863",
-            transitionDuration : "200ms"
-        },
-        background: "#4D5E6B",
-        color: "white",
-        padding: 10,
-        fontFamily : "Poppins",
-        fontSize : "1.2rem",
-        '@media (max-width: 520px)' : {
-            fontSize : "0.85rem"
-        },
-        border: "none",
-        paddingLeft: 20,
-        paddingRight: 20,
-        marginTop: 10,
-        "& > a" : {
-            color : "white",
-            textDecoration : "none",
-        }
-    },
-    bannerContainer: {
-        display: "flex",
-        position: "relative",
-    },
-    bannerTitle: {
-        margin: 0,
-        paddingTop: 0,
-        fontSize: "3rem",
-        lineHeight : "1",
-        fontWeight: 500,
-        '@media (max-width: 520px)' : {
-            fontSize : "1.5rem"
-        },
-    },
-    hero: {
-        display: "flex",
-        flexDirection: "row",
-        justifyContent: "space-evenly",
-        alignItems: "center",
-    },
-    lace: {
-        width: "60vmin",
-        maxWidth: "40vw",
-        marginRight: "5vmin",
-    },
-    rectangleContainer: {
-        display: "flex",
-        flexDirection: "column",
-        height: "100px",
-        marginRight: "1rem",
-        transform: "translateY(5px)",
-        "& > *": {
-            flexGrow: 4,
-            background: "#0065B3",
-            width: 35,
-            marginBottom: 10,
-        },
-        "& > *:nth-child(2)": {
-            flexGrow: 2,
-            background: "#3FC8F4",
-        },
-    },
-    bannerDescription : {
-        '@media (max-width: 520px)' : {
-            fontSize : "0.9rem"
-        },
-    }
 });
-//const sliderQuery = graphql`
-//query Image {
 
-//}
-//`
-const SimpleSlider = ({hideAboutUs}) => {
+export default function Banner() {
     const classes = useStyles();
-    const matches = useMediaQuery("(min-width:800px)");
     return (
-        <div className={classes.root}>
-            <div className={classes.hero}>
-                <div className={classes.bannerSlide}>
-                    <div className={classes.bannerContainer}>
-                        <div className={classes.bannerBranding}>
-                            <div className={classes.rectangleContainer}>
-                                <div></div>
-                                <div></div>
-                            </div>
-                            <div>
-                                <h1 className={classes.bannerTitle}>
-                                    MEYKING ENTREPRISE
-                                </h1>
-                                <div className={classes.bannerDescription}>
-                                    Your one-stop destination for custom
-                                    packaging
-                                </div>
-                                {!hideAboutUs && 
-                                <button className={classes.bannerShopNow}>
-                                    <Link to="/products">EXPLORE OUR PRODUCTS</Link>
-                                </button>}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+        <section className={classes.root}>
+            <div className={"wrap " + classes.hero}>
                 <div>
-                    {matches && (
-                        <StaticImage
-                            src="../images/hero-image.png"
-                            placeholder="tracedSVG"
-                            alt="Box with Laces"
-                            loading="eager"
-                            className={classes.lace}
-                        />
-                    )}
+                    <h1>Custom packaging from Meyking Enterprise</h1>
+                    <p>Browse bags, boxes and food packaging. Choose an example to request pricing for your size, quantity and artwork.</p>
+                    <LinkButton to="/products/">Explore all products</LinkButton>
                 </div>
+                <StaticImage src="../images/hero-image.png" alt="Gold and black gift boxes with matching ribbon bows"
+                    placeholder="blurred" loading="eager" />
             </div>
-        </div>
+        </section>
     );
-};
-
-export default SimpleSlider;
+}
