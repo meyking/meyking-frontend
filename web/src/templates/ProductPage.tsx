@@ -1,129 +1,47 @@
 import React from "react";
 import { GatsbyImage } from "gatsby-plugin-image";
-import {Link} from "gatsby"
+import { Link } from "gatsby";
 import { makeStyles } from "@material-ui/styles";
-import { Layout } from "../layout";
-import {useMediaQuery} from "@material-ui/core"
 import BlockContent from "@sanity/block-content-to-react";
-import Button from "../components/Button";
+import { Layout } from "../layout";
 
-const useProductPageStyles = makeStyles({
-    container: {
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))",
-        marginTop: "2rem",
-        width: "95%",
-        //justifyContent: "space-evenly",
-        margin: "auto",
-        fontSize: "1rem",
+const useStyles = makeStyles({
+    photo: { width: "100%", display: "block" },
+    details: {
+        alignSelf: "start", overflowWrap: "anywhere",
+        "& p": { margin: "16px 0" },
+        "& a": { marginTop: 16 },
     },
-    image: {
-        //width: "50vw",
-        paddingTop: "0",
-        boxSizing: "border-box",
-        marginRight: "1vmin",
-        marginBottom: "2rem",
-        //maxWidth: "500px",
-
-        // height : "100vh",
-        maxWidth: "800px",
-        maxHeight: "800px",
-        width: "auto",
-        height: "auto",
-    },
-
-    productName: {
-        fontSize: "1.5em",
-        fontWeight: 500,
-    },
-    categoryName: {
-        fontSize: "0.8em",
-    },
-    description: {
-        fontSize: "1em",
-        fontWeight: 600,
-    },
-    descriptionContainer: {
-        fontFamily: "Montserrat",
-        fontWeight: 400,
-        fontSize : "1.4em",
-        lineHeight : 1.5,
-    },
-    block: {
-        "& > h2": {
-            textDecoration: "none",
-            fontWeight: 400,
-            fontSize: "1em",
-        },
-        "& > *": {
-            fontSize: "0.7em",
-        },
-        "& > ul": {
-            paddingInlineStart: "20px",
-        },
-    },
-    button: {
-        fontSize: "0.8em",
-        fontWeight: 600,
-    },
+    category: { color: "#666", marginBottom: 12, fontSize: 14 },
+    gallery: { gridColumn: 1, "& > div": { marginTop: 16 } },
 });
 
-const ProductPage = (props) => {
-    const classes = useProductPageStyles();
-    console.log(props);
-    const {
-        thumbnail: thumbnailData,
-        product,
-        slug,
-        Categories,
-        _rawDescription,
-        images: imagesData,
-        id,
-    } = props.pageContext;
-    const categories = Categories.map((category) => category.title);
-    const mainCategory = categories[0];
-    const thumbnail = thumbnailData.asset.gatsbyImageData;
-    const noImage = imagesData == null || imagesData.length === 0;
-    const blocks = _rawDescription;
-    let images, imageComponents;
-    if (!noImage) {
-        images = imagesData.map((image) => image.asset.gatsbyImageData);
-        imageComponents = images.map((gatsbyImageData) => (
-            <GatsbyImage
-                className={classes.image}
-                image={gatsbyImageData}
-                alt="alternative product image"
-            />
-        ));
-    }
-    const matches = useMediaQuery("(min-width:600px)");
+export default function ProductPage({ pageContext }) {
+    const classes = useStyles();
+    const { thumbnail, product, Categories, _rawDescription, images } = pageContext;
+    const main = thumbnail.asset.gatsbyImageData;
+    const gallery = (images || []).map(image => image?.asset?.gatsbyImageData)
+        .filter(image => image && (!main.images?.fallback?.src || image.images?.fallback?.src !== main.images.fallback.src));
     return (
         <Layout>
-            <div style={{display : "flex", maxWidth : "1800px", margin : "auto", flexDirection : matches ? "row" : "column"}}>
-                <div style={{ display: "flex", flexDirection: "column", marginLeft : "1rem", minWidth : "350px", width : "100%" }}>
-                    <GatsbyImage
-                        image={thumbnail}
-                        className={classes.image}
-                        alt={`thumbnail of ${product}`}
-                    />
-                    {imageComponents}
+            <Link className="back" to="/products/">← All products</Link>
+            <div className="split">
+                <GatsbyImage className={classes.photo} image={main} alt={product} loading="eager" />
+                <div className={classes.details}>
+                    <div className={classes.category}>{Categories?.[0]?.title}</div>
+                    <h1>{product}</h1>
+                    {_rawDescription?.length > 0 && <BlockContent blocks={_rawDescription} />}
+                    <Link to="/contact-us/" className="action" state={{ product }}>Request a quote ↗</Link>
                 </div>
-                <div style={{ fontSize: "2.5vmin", marginLeft: "1rem", marginRight : "1rem", maxWidth : "1000px", width : "100%" }}>
-                    <div className={classes.categoryName}>{mainCategory}</div>
-                    <div className={classes.productName}>{product}</div>
-                    <Link to="/contact-us" state={{product}}>
-
-                    <Button className={classes.button}>Request A Quote</Button>
-                    </Link>
-                    <div className={classes.descriptionContainer}>
-                        <BlockContent
-                            blocks={blocks}
-                            className={classes.block}
-                        />
+                {gallery.length > 0 && (
+                    <div className={classes.gallery}>
+                        {gallery.map((image, index) => (
+                            <GatsbyImage key={index} image={image} className={classes.photo}
+                                alt={product + ", view " + (index + 2)} />
+                        ))}
                     </div>
-                </div>
+                )}
             </div>
         </Layout>
     );
-};
-export default ProductPage;
+}

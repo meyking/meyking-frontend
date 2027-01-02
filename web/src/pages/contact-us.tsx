@@ -1,57 +1,27 @@
 import React, { useState } from "react";
-import Grid from "@material-ui/core/Grid";
-import Alert from "@material-ui/lab/Alert"
+import Alert from "@material-ui/lab/Alert";
 import { Layout } from "../layout";
-import SimpleSlider from "../components/Slideshow";
 import { makeStyles } from "@material-ui/styles";
-import { TextField, Typography } from "@material-ui/core";
-const useStyles = makeStyles({
-    container: {
-        width: "95%",
-        margin: "auto",
-        marginBottom: "3rem",
-    },
+import { TextField } from "@material-ui/core";
 
+const useStyles = makeStyles({
+    container: { minWidth: 0 },
     bannerShopNow: {
-        "&:hover": {
-            background: "#4a5863",
-            transitionDuration: "200ms",
-        },
-        background: "#4D5E6B",
-        color: "white",
-        fontFamily: "Poppins",
-        fontSize: "1.2rem",
-        border: "none",
-        padding: "0.5em 3em",
-        marginTop: "1.5rem",
-        "& > a": {
-            color: "white",
-            textDecoration: "none",
-        },
+        "&&": { background: "#282826", color: "white", padding: "12px 26px", marginTop: 18 },
+        "&:disabled": { opacity: 0.6 },
     },
-    header: {
-        fontSize: "2rem",
-        marginBottom: "1rem",
-    },
-    padded: {
-        marginBottom: "1.5rem",
-    },
+    padded: { "&&": { marginBottom: 22 } },
     form: {
-        // width: "60vw",
-        minWidth: "300px",
+        marginTop: 26,
+        "& fieldset": { borderRadius: 0 },
     },
     rowForm: {
-        display: "flex",
-        justifyContent: "space-between",
-        "& > * ": {
-            flexGrow: 1,
-            marginRight: "2rem",
-        },
-        "& > *:last-child": {
-            marginRight: "0rem",
-        },
+        display: "flex", gap: 20,
+        "& > *": { flex: 1, minWidth: 0 },
+        "@media (max-width:560px)": { display: "grid", gap: 0 },
     },
 });
+
 function getSubjectValue(location) {
     try {
         const prodName = location.state.product;
@@ -102,7 +72,8 @@ const ContactUs = ({location}) => {
     };
     return (
         <div className={classes.container}>
-            <div className={classes.header}> Contact Us </div>
+            <h1>Request a quote</h1>
+            <p>Include the size, order quantity, printing needs and delivery city if available.</p>
             <form name="contact-inquiry" method="POST" action="/__forms.html" className={classes.form} onSubmit={handleSubmit} noValidate>
                 <input type="hidden" name="form-name" value="contact-inquiry" />
                 <input type="hidden" name="subject" value="Meyking website inquiry" />
@@ -112,7 +83,7 @@ const ContactUs = ({location}) => {
                 <div className={classes.rowForm}>
                     <TextField
                         name="firstName"
-                        label="First Name"
+                        label="First name"
                         variant="outlined"
                         className={classes.padded}
                         fullWidth
@@ -120,7 +91,7 @@ const ContactUs = ({location}) => {
                     />
                     <TextField
                         name="lastName"
-                        label="Last Name"
+                        label="Last name"
                         required
                         variant="outlined"
                         className={classes.padded}
@@ -131,7 +102,7 @@ const ContactUs = ({location}) => {
                     <TextField
                         required
                         name="email"
-                        label="Email Address"
+                        label="Email address"
                         type="email"
                         variant="outlined"
                         className={classes.padded}
@@ -168,7 +139,7 @@ const ContactUs = ({location}) => {
                 </div>
                 <TextField
                     name="message"
-                    label="Your Message"
+                    label="Your message"
                     variant="outlined"
                     required
                     rows={6}
@@ -177,7 +148,7 @@ const ContactUs = ({location}) => {
                     multiline={true}
                 />
                 <button className={classes.bannerShopNow} type="submit" disabled={status === "sending"}>
-                    {status === "sending" ? "SENDING..." : "SUBMIT"}
+                    {status === "sending" ? "Sending..." : "Send inquiry"}
                 </button>
             </form>
             <br/>
@@ -201,69 +172,24 @@ const ContactUs = ({location}) => {
     );
 };
 
-const useCustomerServiceStyles = makeStyles({
-    header: {
-        fontSize: "2em",
-    },
-    subHeader: {
-        fontSize: "1.5em",
-    },
-    text: {
-        fontSize: "1.2em",
-    },
-});
-const CustomerServiceInfo = () => {
-    const classes = useCustomerServiceStyles();
-    return (
-        <div
-            style={{
-                width: "95%",
-                margin: "auto",
-                lineHeight: "1.5",
-                fontSize: "0.9rem",
-            }}
-        >
-            <div className={classes.header}> Customer Service </div>
-            <p className={classes.text}>
-                Phone:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; (514) 731-8868 <br />
-                Fax:&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(514)
-                731-8838 <br />
-                Email: info@meyking.com
-            </p>
-            <div className={classes.subHeader}>Head Office</div>
-            <p className={classes.text}>
-                5475, rue Paré, suite 228
-                <br /> Mont-Royal, Québec, H4P 1P7, Canada
-            </p>
-            <p className={classes.text}>
-                Click <a href="https://goo.gl/maps/BFiMvii8yGjmeE5n7">here</a>{" "}
-                to find us on Google Maps
-            </p>
-        </div>
-    );
-};
 
-const ContactUsPage = ({location}) => {
-    //name
-    //phone number
-    //email <address>
-    // company name (optional)
-    // message
-    const classes = useStyles();
+export default function ContactUsPage({ location }) {
     return (
         <Layout>
-            <SimpleSlider hideAboutUs={true} />
-            <br />
-            <br />
-            <Grid container style={{ maxWidth: "1600px", margin: "auto" }}>
-                <Grid item sm={12} md={4}>
-                    <CustomerServiceInfo />
-                </Grid>
-                <Grid item sm={12} md={8}>
-                    <ContactUs location={location}/>
-                </Grid>
-            </Grid>
+            <div className="split">
+                <ContactUs location={location} />
+                <section>
+                    <h2>Customer service</h2>
+                    <p>
+                        Phone <a href="tel:+15147318868">514 731-8868</a><br />
+                        Fax 514 731-8838<br />
+                        <a className="action" href="mailto:info@meyking.com">info@meyking.com</a>
+                    </p>
+                    <h2>Head office</h2>
+                    <p>5475, rue Paré, suite 228<br />Mont-Royal, Québec H4P 1P7, Canada</p>
+                    <a className="action" href="https://goo.gl/maps/BFiMvii8yGjmeE5n7">Google Maps ↗</a>
+                </section>
+            </div>
         </Layout>
     );
-};
-export default ContactUsPage;
+}

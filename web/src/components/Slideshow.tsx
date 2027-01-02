@@ -1,140 +1,84 @@
-import React, { Component } from "react";
-import { makeStyles } from "@material-ui/styles";
-import { useMediaQuery } from "@material-ui/core";
+import React, { useState } from "react";
 import { Link } from "gatsby";
-import Img from "gatsby-image";
-import { StaticImage } from "gatsby-plugin-image";
+import { GatsbyImage } from "gatsby-plugin-image";
+import { makeStyles } from "@material-ui/styles";
 
 const useStyles = makeStyles({
-    root: {
-        background: "rgb(238,244,246)",
-        padding: "5%",
+    stage: {
+        display: "flex", alignItems: "center", justifyContent: "center",
+        background: "#e8e4de", aspectRatio: "3.05", overflow: "hidden",
+        "& a": { flex: "0 0 34%", display: "block", position: "relative" },
+        "& a:focus-visible": { outlineOffset: -5 },
+        "& a:hover, & a:focus-visible": { zIndex: 1 },
+        "& a:nth-child(2)": { flexBasis: "40%" },
+        "& a:only-child": { flexBasis: "32%" },
     },
-    bannerSlide: {
-        padding: 30,
+    photo: { display: "block", width: "100%" },
+    controls: {
+        display: "flex", alignItems: "center", minHeight: 52,
+        fontSize: 15, fontVariantNumeric: "tabular-nums",
+        "& span": { marginRight: 24 },
+        "& button:first-of-type": { marginLeft: "auto" },
+        "&& button": { width: 48, fontSize: 24 },
     },
-    bannerBranding: {
-        display: "flex",
-        alignItems: "flex-start",
-    },
-    bannerShopNow: {
-        '&:hover' : {
-            background : "#4a5863",
-            transitionDuration : "200ms"
+    "@media (max-width:780px)": {
+        stage: {
+            aspectRatio: "1.55",
+            "& a": { flexBasis: "36%" },
+            "& a:nth-child(2)": { flexBasis: "44%" },
+            "& a:only-child": { flexBasis: "64%" },
         },
-        background: "#4D5E6B",
-        color: "white",
-        padding: 10,
-        fontFamily : "Poppins",
-        fontSize : "1.2rem",
-        '@media (max-width: 520px)' : {
-            fontSize : "0.85rem"
-        },
-        border: "none",
-        paddingLeft: 20,
-        paddingRight: 20,
-        marginTop: 10,
-        "& > a" : {
-            color : "white",
-            textDecoration : "none",
-        }
-    },
-    bannerContainer: {
-        display: "flex",
-        position: "relative",
-    },
-    bannerTitle: {
-        margin: 0,
-        paddingTop: 0,
-        fontSize: "3rem",
-        lineHeight : "1",
-        fontWeight: 500,
-        '@media (max-width: 520px)' : {
-            fontSize : "1.5rem"
+        controls: {
+            fontSize: 13,
+            "& span": { marginRight: 10 },
+            "&& button": { width: 40, fontSize: 21 },
         },
     },
-    hero: {
-        display: "flex",
-        flexDirection: "row",
-        justifyContent: "space-evenly",
-        alignItems: "center",
-    },
-    lace: {
-        width: "60vmin",
-        maxWidth: "40vw",
-        marginRight: "5vmin",
-    },
-    rectangleContainer: {
-        display: "flex",
-        flexDirection: "column",
-        height: "100px",
-        marginRight: "1rem",
-        transform: "translateY(5px)",
-        "& > *": {
-            flexGrow: 4,
-            background: "#0065B3",
-            width: 35,
-            marginBottom: 10,
-        },
-        "& > *:nth-child(2)": {
-            flexGrow: 2,
-            background: "#3FC8F4",
-        },
-    },
-    bannerDescription : {
-        '@media (max-width: 520px)' : {
-            fontSize : "0.9rem"
-        },
-    }
 });
-//const sliderQuery = graphql`
-//query Image {
 
-//}
-//`
-const SimpleSlider = ({hideAboutUs}) => {
+// Group transparent product photographs by their stable catalogue slugs.
+// Missing products drop out independently. All slides remain in the grid.
+const groups = [
+    { name: "Gift packaging", codes: ["pbx905", "pbx503", "pbx702"] },
+    { name: "Tea and chocolate", codes: ["pbx203", "pbx701"] },
+    { name: "Wine packaging", codes: ["pbx903", "pbx905"] },
+    { name: "Specialty boxes", codes: ["pbx704", "pbx705", "pbx510"] },
+];
+
+export default function Slideshow({ slides }) {
     const classes = useStyles();
-    const matches = useMediaQuery("(min-width:800px)");
+    const [index, setIndex] = useState(0);
+    const scenes = groups.map(({ name, codes }) => ({
+        name,
+        items: codes.map(code => slides.find(item =>
+            item.product.slug.current.startsWith(code + "-")
+        )).filter(Boolean),
+    })).filter(scene => scene.items.length);
+    if (!scenes.length && slides.length) {
+        scenes.push({ name: slides[0].title, items: [slides[0]] });
+    }
+    if (!scenes.length) return null;
+    const current = index % scenes.length;
+    const scene = scenes[current];
+    const step = (amount: number) => setIndex(i => (i + amount + scenes.length) % scenes.length);
     return (
-        <div className={classes.root}>
-            <div className={classes.hero}>
-                <div className={classes.bannerSlide}>
-                    <div className={classes.bannerContainer}>
-                        <div className={classes.bannerBranding}>
-                            <div className={classes.rectangleContainer}>
-                                <div></div>
-                                <div></div>
-                            </div>
-                            <div>
-                                <h1 className={classes.bannerTitle}>
-                                    MEYKING ENTREPRISE
-                                </h1>
-                                <div className={classes.bannerDescription}>
-                                    Your one-stop destination for custom
-                                    packaging
-                                </div>
-                                {!hideAboutUs && 
-                                <button className={classes.bannerShopNow}>
-                                    <Link to="/products">EXPLORE OUR PRODUCTS</Link>
-                                </button>}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div>
-                    {matches && (
-                        <StaticImage
-                            src="../images/hero-image.png"
-                            placeholder="tracedSVG"
-                            alt="Box with Laces"
-                            loading="eager"
-                            className={classes.lace}
-                        />
-                    )}
-                </div>
+        <section aria-label="Featured packaging">
+            <div className={classes.stage}>
+                {scene.items.map(item => (
+                    <Link key={item.id} to={"/products/" + item.product.slug.current + "/"}>
+                        <GatsbyImage className={classes.photo} image={item.thumbnail.asset.gatsbyImageData}
+                            alt={item.title} loading="eager" />
+                    </Link>
+                ))}
             </div>
-        </div>
+            <div className={classes.controls}>
+                <span>{String(current + 1).padStart(2, "0")}　/　{String(scenes.length).padStart(2, "0")}</span>
+                <div aria-live="polite">{scene.name}</div>
+                {scenes.length > 1 && <>
+                    <button type="button" aria-label="Previous group" onClick={() => step(-1)}>←</button>
+                    <button type="button" aria-label="Next group" onClick={() => step(1)}>→</button>
+                </>}
+            </div>
+        </section>
     );
-};
-
-export default SimpleSlider;
+}
