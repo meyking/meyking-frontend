@@ -24,3 +24,6 @@ main { min-height: 55vh; }
 @media (max-width: 580px) {
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem .85rem; }
 }
+.gatsby-image-wrapper [data-main-image], .gatsby-image-wrapper [data-placeholder-image] {
+  transition: none !important;
+}

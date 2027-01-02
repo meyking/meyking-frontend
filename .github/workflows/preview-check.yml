@@ -1,30 +1,10 @@
-name: Verify final preview paths and product measurements
+name: Confirm server redirects on the preview
 on:
   push:
     branches: [fix/catalogue-and-quotes]
     paths: [.github/workflows/preview-check.yml]
 permissions: {}
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    defaults:
-      run:
-        working-directory: web
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '16.14.0'
-      - name: Build with the pinned toolchain and inspect generated redirect rules
-        run: |
-          corepack yarn install --frozen-lockfile --non-interactive --silent > ../install.log 2>&1 || { tail -15 ../install.log; exit 1; }
-          CONTEXT=deploy-preview ./node_modules/.bin/gatsby build > ../build.log 2>&1 || { tail -80 ../build.log; exit 1; }
-          grep -E "Validated|Catalogue:|onPostBuild" ../build.log || true
-          grep -E '(/home|gb-06-)' public/_redirects || true
-          head -c 700 public/home/index.html
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -35,15 +15,18 @@ jobs:
         run: |
           for i in {1..24}; do
             curl -fsS --max-time 10 "$SITE/products/pbx509-paper-box/" -o product.html
-            if grep -q 'Measurements' product.html; then break; fi
+            if grep -q 'Measurements to send' product.html; then break; fi
             sleep 7
           done
-          grep -q 'Measurements' product.html
+          grep -q 'Measurements to send' product.html
           grep -oE '<dt>Measurements.{0,160}' product.html | head -1
       - name: Verify the two legacy routes and their final destinations
         run: |
           for route in /home /home/ /products/gb-06-polyester-garment-bag-fuschia /products/gb-06-polyester-garment-bag-fuschia/ /home/?ref=legacy /products/gb-06-polyester-garment-bag-fuchsia/ /products/ /missing-example/; do
             curl -sS -o /dev/null -w "%{http_code} $route %{redirect_url}\n" --max-time 12 "$SITE$route"
+          done
+          for route in /home /home/ /products/gb-06-polyester-garment-bag-fuschia /products/gb-06-polyester-garment-bag-fuschia/; do
+            curl -fsSL --max-redirs 3 -o /dev/null -w "destination %{http_code} $route %{url_effective} %{num_redirects} hops\n" --max-time 15 "$SITE$route"
           done
           for route in /home/ /products/gb-06-polyester-garment-bag-fuschia/; do
             google-chrome --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "$SITE$route" > page.html 2>chrome.log
@@ -56,10 +39,10 @@ jobs:
         run: |
           mkdir screenshots
           capture_page() {
-            google-chrome --headless --disable-gpu --window-size="$1" --hide-scrollbars --virtual-time-budget=5000 --screenshot="screenshots/$2.png" "$SITE$3" 2>chrome.log
+            google-chrome --headless --disable-gpu --window-size="$1" --hide-scrollbars --virtual-time-budget=14000 --screenshot="screenshots/$2.png" "$SITE$3" 2>chrome.log
           }
           capture_page 320,1750 product /products/pbx509-paper-box/
-          capture_page 1366,1750 categories /products/
+          capture_page 1366,1900 categories /products/
           capture_page 390,2650 form "/contact-us/?product=PBX509%20Paper%20Box"
       - uses: actions/upload-artifact@v4
         with:
